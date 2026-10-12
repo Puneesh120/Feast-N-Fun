@@ -90,7 +90,7 @@
                   {% endif %}
                 </div>
                 <h3 class="menu-item-title">{{ item.name }}</h3>
-                <div class="menu-item-price">${{{ item.base_price }}</div>
+                <div class="menu-item-price">${{ item.base_price }}</div>
                 <p class="menu-item-desc">{{ item.description }}</p>
                 {% if item.calories %}
                   <span style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">{{ item.calories }} kcal &bull; ~{{ item.preparation_time_minutes }} mins prep</span>
