@@ -76,6 +76,6 @@ function updateModalItemPrice() {
 
   const totalDisplay = modal.querySelector('#modalTotalPriceDisplay');
   if (totalDisplay) {
-    totalDisplay.textContent = `$${totalPrice.toFixed(2)}`;
+    totalDisplay.textContent = `₹${totalPrice.toFixed(2)}`;
   }
 }

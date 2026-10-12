@@ -32,7 +32,7 @@ class OrderService:
         # Compute authoritative server totals
         totals = CartService.calculate_totals(cart)
         if totals['subtotal'] < restaurant.minimum_order_amount:
-            raise ValidationError(f"Minimum order amount for '{restaurant.name}' is ${restaurant.minimum_order_amount}.")
+            raise ValidationError(f"Minimum order amount for '{restaurant.name}' is ₹{restaurant.minimum_order_amount}.")
 
         # Estimated delivery time
         prep_time = max(15, restaurant.estimated_delivery_min)

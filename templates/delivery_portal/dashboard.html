@@ -53,7 +53,7 @@
     <div class="card" style="background-color: var(--bg-card); text-align: center;">
       <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Total Payout Earnings</span>
       <div style="font-size: 2.25rem; font-weight: 800; color: var(--action-primary); margin: 0.25rem 0;">
-        ${{ total_earnings }}
+        ₹{{ total_earnings }}
       </div>
       <span style="font-size: 0.8rem; color: var(--text-secondary);">Direct deposit ready</span>
     </div>
@@ -69,7 +69,7 @@
         </div>
         <div style="text-align: right;">
           <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">Your Trip Fee:</span>
-          <strong style="font-size: 1.35rem; color: var(--action-primary);">${{ active_assignment.partner_fee }}</strong>
+          <strong style="font-size: 1.35rem; color: var(--action-primary);">₹{{ active_assignment.partner_fee }}</strong>
         </div>
       </div>
 
@@ -145,7 +145,7 @@
             <div style="display: flex; align-items: center; gap: 1.25rem;">
               <div style="text-align: right;">
                 <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">Delivery Payout:</span>
-                <strong style="font-size: 1.25rem; color: var(--action-primary);">${{ assign.partner_fee }}</strong>
+                <strong style="font-size: 1.25rem; color: var(--action-primary);">₹{{ assign.partner_fee }}</strong>
               </div>
 
               {% if not active_assignment and profile.is_available %}

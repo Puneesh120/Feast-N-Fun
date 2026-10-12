@@ -15,17 +15,27 @@
   <!-- Navigation -->
   <header class="navbar">
     <div class="container navbar-inner">
-      <!-- Brand Logo -->
-      <a href="{% url 'landing' %}" class="brand-logo" aria-label="Savorly Homepage">
-        <span class="brand-symbol">✦</span>
-        <span>Savorly</span>
-      </a>
+      <!-- Brand Logo & Bengaluru Location Bar -->
+      <div style="display: flex; align-items: center; gap: 1rem;">
+        <a href="{% url 'landing' %}" class="brand-logo" aria-label="Savorly Homepage">
+          <span class="brand-symbol">✦</span>
+          <span>Savorly</span>
+        </a>
+
+        <!-- Location Picker (Swiggy / Zomato style) -->
+        <button type="button" class="location-picker-btn" onclick="openModal('locationModal')" title="Select Bengaluru neighborhood">
+          <span>📍</span>
+          <span id="currentLocationLabel" style="font-weight: 700;">Indiranagar, Bengaluru</span>
+          <span style="font-size: 0.65rem; color: var(--text-muted);">▼</span>
+        </button>
+      </div>
 
       <!-- Main Navigation Links -->
       <nav class="nav-links" aria-label="Main Navigation">
-        <a href="{% url 'restaurant_list' %}" class="nav-link">Explore Kitchens</a>
-        <a href="{% url 'restaurant_list' %}?filter=comfort-food-favorites" class="nav-link">Curated Collections</a>
-        <a href="{% url 'restaurant_list' %}?dietary=VEG" class="nav-link">Botanical &amp; Veg</a>
+        <a href="{% url 'restaurant_list' %}" class="nav-link">Bengaluru Kitchens</a>
+        <a href="{% url 'restaurant_list' %}?collection=legendary-bengaluru-biryanis" class="nav-link">Biryanis &amp; Meals</a>
+        <a href="{% url 'restaurant_list' %}?dietary=VEG" class="nav-link">Pure Veg Heritage</a>
+        <a href="{% url 'restaurant_list' %}?collection=ice-cream-sundaes-desserts" class="nav-link">Desserts &amp; DBC</a>
       </nav>
 
       <!-- User & Cart Controls -->
@@ -128,13 +138,92 @@
       </div>
 
       <div class="footer-bottom">
-        <span>Designed with rich ivory, warm beige, and sage green tones.</span>
-        <span>Secure server-validated transactions</span>
+        <span>Curated with warm saffron terracotta, cardamon cream &amp; emerald tones. All prices in Indian Rupees (₹).</span>
+        <span>Secure server-validated transactions &bull; Bengaluru, Karnataka</span>
       </div>
     </div>
   </footer>
 
+  <!-- Bengaluru Neighborhood Selection Modal -->
+  <div class="modal-overlay" id="locationModal">
+    <div class="modal-box">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+        <h3 style="font-size: 1.25rem;">Select Your Bengaluru Neighborhood</h3>
+        <button type="button" onclick="closeModal('locationModal')" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-secondary);">&times;</button>
+      </div>
+      <p style="font-size: 0.9rem; margin-bottom: 1.25rem; color: var(--text-secondary);">
+        Choose your location to view delivery estimates and exclusive neighborhood kitchens:
+      </p>
+
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Indiranagar, Bengaluru')">
+          <div>
+            <strong>📍 Indiranagar</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">100ft Rd, 12th Main</div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Koramangala, Bengaluru')">
+          <div>
+            <strong>📍 Koramangala</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">5th Block, 80ft Road</div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Basavanagudi, Bengaluru')">
+          <div>
+            <strong>📍 Basavanagudi</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Gandhi Bazaar, DVG Road</div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Malleshwaram, Bengaluru')">
+          <div>
+            <strong>📍 Malleshwaram</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">7th Cross, Sampige Road</div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Church Street, Bengaluru')">
+          <div>
+            <strong>📍 Church Street &amp; MG Rd</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Central Bengaluru</div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('HSR Layout, Bengaluru')">
+          <div>
+            <strong>📍 HSR Layout</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Sector 1 &amp; 27th Main</div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Lavelle Road, Bengaluru')">
+          <div>
+            <strong>📍 Lavelle Road</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Shanthala Nagar</div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Whitefield, Bengaluru')">
+          <div>
+            <strong>📍 Whitefield</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">ITPB, EPIP Zone</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script src="{% static 'js/savorly.js' %}"></script>
+  <script>
+    function selectLocation(loc) {
+      document.getElementById('currentLocationLabel').textContent = loc;
+      localStorage.setItem('savorly_blr_location', loc);
+      closeModal('locationModal');
+    }
+    // Restore saved location if present
+    document.addEventListener('DOMContentLoaded', () => {
+      const saved = localStorage.getItem('savorly_blr_location');
+      if (saved) {
+        const el = document.getElementById('currentLocationLabel');
+        if (el) el.textContent = saved;
+      }
+    });
+  </script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

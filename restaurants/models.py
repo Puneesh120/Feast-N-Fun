@@ -25,10 +25,10 @@ class Cuisine(TimeStampedModel):
 
 class Restaurant(TimeStampedModel):
     class PriceTier(models.TextChoices):
-        AFFORDABLE = '$', '$ (Budget-friendly)'
-        MODERATE = '$$', '$$ (Casual dining)'
-        PREMIUM = '$$$', '$$$ (Fine casual)'
-        LUXURY = '$$$$', '$$$$ (Gourmet / High-end)'
+        AFFORDABLE = '₹', '₹ (Budget-friendly / Pocket-friendly)'
+        MODERATE = '₹₹', '₹₹ (Casual dining / Mid-range)'
+        PREMIUM = '₹₹₹', '₹₹₹ (Premium dining / Fine casual)'
+        LUXURY = '₹₹₹₹', '₹₹₹₹ (Gourmet / High-end)'
 
     name = models.CharField(max_length=150)
     slug = models.SlugField(max_length=170, unique=True, blank=True)
@@ -41,22 +41,22 @@ class Restaurant(TimeStampedModel):
     phone_number = models.CharField(max_length=25, blank=True)
     email = models.EmailField(blank=True)
     street_address = models.CharField(max_length=255)
-    city = models.CharField(max_length=100, default='Metropolis')
-    state = models.CharField(max_length=100, default='State')
-    postal_code = models.CharField(max_length=20)
+    city = models.CharField(max_length=100, default='Bengaluru')
+    state = models.CharField(max_length=100, default='Karnataka')
+    postal_code = models.CharField(max_length=20, default='560038')
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
 
     # Classifications
     cuisines = models.ManyToManyField(Cuisine, related_name='restaurants', blank=True)
-    price_tier = models.CharField(max_length=5, choices=PriceTier.choices, default=PriceTier.MODERATE)
+    price_tier = models.CharField(max_length=10, choices=PriceTier.choices, default=PriceTier.MODERATE)
     
     # Financials & Service specs
     estimated_delivery_min = models.PositiveIntegerField(default=25, help_text="Minimum estimated delivery time in minutes")
     estimated_delivery_max = models.PositiveIntegerField(default=40, help_text="Maximum estimated delivery time in minutes")
-    minimum_order_amount = models.DecimalField(max_digits=8, decimal_places=2, default=15.00)
-    base_delivery_fee = models.DecimalField(max_digits=6, decimal_places=2, default=2.99)
-    packaging_fee = models.DecimalField(max_digits=6, decimal_places=2, default=1.00)
+    minimum_order_amount = models.DecimalField(max_digits=8, decimal_places=2, default=99.00)
+    base_delivery_fee = models.DecimalField(max_digits=6, decimal_places=2, default=35.00)
+    packaging_fee = models.DecimalField(max_digits=6, decimal_places=2, default=15.00)
 
     # Status & Metrics
     is_active = models.BooleanField(default=True, help_text="Platform visibility status")

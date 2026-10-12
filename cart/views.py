@@ -112,7 +112,7 @@ def apply_coupon_view(request):
 
     cart.applied_coupon_code = code
     cart.save(update_fields=['applied_coupon_code', 'updated_at'])
-    messages.success(request, f"Coupon '{code}' applied successfully (-${disc})!")
+    messages.success(request, f"Coupon '{code}' applied successfully (-₹{disc})!")
     return redirect('cart_view')
 
 

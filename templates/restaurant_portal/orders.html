@@ -53,7 +53,7 @@
 
             <div style="text-align: right;">
               <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">Total Ticket Value:</span>
-              <strong style="font-size: 1.2rem; color: var(--action-primary);">${{ order.final_total }}</strong>
+              <strong style="font-size: 1.2rem; color: var(--action-primary);">₹{{ order.final_total }}</strong>
             </div>
           </div>
 
@@ -82,7 +82,7 @@
                       </div>
                     {% endif %}
                   </div>
-                  <span>${{ item.line_total_snapshot }}</span>
+                  <span>₹{{ item.line_total_snapshot }}</span>
                 </div>
               {% endfor %}
             </div>

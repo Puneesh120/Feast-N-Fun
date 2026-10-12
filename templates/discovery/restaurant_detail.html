@@ -54,11 +54,11 @@
           </div>
           <div style="border-left: 1px solid var(--border-color); padding-left: 1.5rem; text-align: center;">
             <span style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Delivery Fee</span>
-            <span style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary);">${{ restaurant.base_delivery_fee }}</span>
+            <span style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary);">₹{{ restaurant.base_delivery_fee }}</span>
           </div>
           <div style="border-left: 1px solid var(--border-color); padding-left: 1.5rem; text-align: center;">
             <span style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Min. Order</span>
-            <span style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary);">${{ restaurant.minimum_order_amount }}</span>
+            <span style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary);">₹{{ restaurant.minimum_order_amount }}</span>
           </div>
         </div>
       </div>
@@ -77,42 +77,68 @@
     </div>
   </div>
 
+  <!-- Menu Filter & Category Strip (Swiggy / Zomato style) -->
+  <div class="menu-filter-bar">
+    <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 260px;">
+      <span style="color: var(--text-muted); font-size: 1.1rem;">🔍</span>
+      <input type="text" id="menuSearchInput" placeholder="Search dishes in {{ restaurant.name }}..." class="form-control" style="border-radius: var(--radius-pill); padding: 0.45rem 1rem; font-size: 0.9rem;" oninput="filterMenuItems()">
+    </div>
+    
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <button type="button" class="filter-pill-btn active" id="btnFilterAll" onclick="setDietaryFilter('ALL')">
+        All
+      </button>
+      <button type="button" class="filter-pill-btn" id="btnFilterVeg" onclick="setDietaryFilter('VEG')">
+        <span class="diet-icon diet-icon-veg"></span> Pure Veg
+      </button>
+      <button type="button" class="filter-pill-btn" id="btnFilterNonVeg" onclick="setDietaryFilter('NON_VEG')">
+        <span class="diet-icon diet-icon-nonveg"></span> Non-Veg
+      </button>
+    </div>
+  </div>
+
   <!-- Menu Layout: Categorized Menu & Sticky Sidebar -->
   <div style="display: grid; grid-template-columns: 1fr 340px; gap: var(--space-2xl); align-items: start;">
     
     <!-- Left Column: Menu Categories & Dish Cards -->
     <div>
       {% for category in categories %}
-        <section style="margin-bottom: var(--space-2xl);">
-          <div style="margin-bottom: var(--space-lg); border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem;">
+        <section class="menu-category-section" style="margin-bottom: var(--space-2xl);">
+          <div style="margin-bottom: var(--space-lg); border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: baseline;">
             <h2>{{ category.name }}</h2>
-            {% if category.description %}
-              <p style="font-size: 0.9rem;">{{ category.description }}</p>
-            {% endif %}
+            <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">{{ category.items.count }} items</span>
           </div>
+          {% if category.description %}
+            <p style="font-size: 0.9rem; margin-top: -0.75rem; margin-bottom: 1rem;">{{ category.description }}</p>
+          {% endif %}
 
           {% for item in category.items.all %}
-            <div class="menu-item-card" style="align-items: center;">
+            <div class="menu-item-card" data-diet="{{ item.dietary_type }}" data-name="{{ item.name|lower }}" style="align-items: center;">
               {% if item.image %}
-                <div style="width: 110px; height: 110px; border-radius: var(--radius-md); overflow: hidden; flex-shrink: 0; background: var(--bg-secondary);">
-                  <img src="{{ item.image.url }}" alt="{{ item.name }}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy">
+                <div class="menu-item-thumb">
+                  <img src="{{ item.image.url }}" alt="{{ item.name }}" loading="lazy">
                 </div>
               {% endif %}
               <div class="menu-item-info">
-                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 0.35rem;">
-                  {% if item.dietary_type == 'VEG' %}
-                    <span class="badge badge-veg">🌿 Veg</span>
-                  {% elif item.dietary_type == 'VEGAN' %}
-                    <span class="badge badge-vegan">🌱 Vegan</span>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.35rem;">
+                  {% if item.dietary_type == 'VEG' or item.dietary_type == 'VEGAN' %}
+                    <span class="diet-icon diet-icon-veg" title="Vegetarian"></span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: var(--status-veg);">VEG</span>
+                  {% elif item.dietary_type == 'EGG' %}
+                    <span class="diet-icon diet-icon-egg" title="Eggitarian"></span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: var(--status-egg);">EGG</span>
                   {% else %}
-                    <span class="badge badge-nonveg">🍗 Non-Veg</span>
+                    <span class="diet-icon diet-icon-nonveg" title="Non-Vegetarian"></span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: var(--status-nonveg);">NON-VEG</span>
                   {% endif %}
                   {% if item.is_chef_special %}
-                    <span class="badge badge-primary">★ Chef Special</span>
+                    <span class="badge badge-gold">★ Chef Special</span>
+                  {% elif item.is_featured %}
+                    <span class="badge badge-primary">★ Bestseller</span>
                   {% endif %}
                 </div>
                 <h3 class="menu-item-title">{{ item.name }}</h3>
-                <div class="menu-item-price">${{ item.base_price }}</div>
+                <div class="menu-item-price">₹{{ item.base_price }}</div>
                 <p class="menu-item-desc">{{ item.description }}</p>
                 {% if item.calories %}
                   <span style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">{{ item.calories }} kcal &bull; ~{{ item.preparation_time_minutes }} mins prep</span>
@@ -122,10 +148,13 @@
               <div class="menu-item-actions">
                 <button 
                   type="button" 
-                  class="btn btn-primary btn-sm"
+                  class="btn-dish-add"
                   onclick="openDishModal('{{ item.id }}', '{{ item.name|escapejs }}', '{{ item.base_price }}', '{{ item.description|escapejs }}', [{% for v in item.variants.all %}{'id': '{{ v.id }}', 'name': '{{ v.name|escapejs }}', 'modifier': '{{ v.price_modifier }}'}{% if not forloop.last %},{% endif %}{% endfor %}], [{% for g in item.addon_groups.all %}{'group_name': '{{ g.name|escapejs }}', 'addons': [{% for a in g.addons.all %}{'id': '{{ a.id }}', 'name': '{{ a.name|escapejs }}', 'price': '{{ a.price }}'}{% if not forloop.last %},{% endif %}{% endfor %}]}{% if not forloop.last %},{% endif %}{% endfor %}])"
                 >
-                  + Add to Cart
+                  <span>ADD</span>
+                  {% if item.variants.exists or item.addon_groups.exists %}
+                    <span class="customisable-text">Customisable</span>
+                  {% endif %}
                 </button>
               </div>
             </div>
@@ -177,7 +206,7 @@
           </p>
           <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-weight: 700;">
             <span>Subtotal:</span>
-            <span>${{ cart_total }}</span>
+            <span>₹{{ cart_total }}</span>
           </div>
           <a href="{% url 'cart_view' %}" class="btn btn-primary" style="width: 100%;">
             Review Cart &amp; Checkout &rarr;
@@ -236,7 +265,7 @@
 
         <div style="text-align: right;">
           <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">Total:</span>
-          <span id="modalTotalPriceDisplay" style="font-size: 1.35rem; font-weight: 700; color: var(--action-primary);">$0.00</span>
+          <span id="modalTotalPriceDisplay" style="font-size: 1.35rem; font-weight: 700; color: var(--action-primary);">₹0.00</span>
         </div>
       </div>
 
@@ -271,7 +300,7 @@ function openDishModal(itemId, itemName, basePrice, description, variants, addon
     variantsSection.style.display = 'block';
     variants.forEach((v, index) => {
       const mod = parseFloat(v.modifier);
-      const modText = mod > 0 ? ` (+$${mod.toFixed(2)})` : '';
+      const modText = mod > 0 ? ` (+₹${mod.toFixed(2)})` : '';
       const checked = index === 0 ? 'checked' : '';
       const div = document.createElement('div');
       div.innerHTML = `
@@ -306,7 +335,7 @@ function openDishModal(itemId, itemName, basePrice, description, variants, addon
         div.innerHTML = `
           <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
             <input type="checkbox" name="addon_ids" value="${addon.id}" data-price="${addon.price}" onchange="updateModalItemPrice()">
-            <span>${addon.name} (+$${parseFloat(addon.price).toFixed(2)})</span>
+            <span>${addon.name} (+₹${parseFloat(addon.price).toFixed(2)})</span>
           </label>
         `;
         addonsList.appendChild(div);
@@ -318,6 +347,49 @@ function openDishModal(itemId, itemName, basePrice, description, variants, addon
 
   updateModalItemPrice();
   openModal('dishCustomizeModal');
+}
+
+let currentDietaryFilter = 'ALL';
+
+function setDietaryFilter(diet) {
+  currentDietaryFilter = diet;
+  document.getElementById('btnFilterAll').classList.toggle('active', diet === 'ALL');
+  document.getElementById('btnFilterVeg').classList.toggle('active', diet === 'VEG');
+  document.getElementById('btnFilterNonVeg').classList.toggle('active', diet === 'NON_VEG');
+  filterMenuItems();
+}
+
+function filterMenuItems() {
+  const query = (document.getElementById('menuSearchInput')?.value || '').toLowerCase().trim();
+  const cards = document.querySelectorAll('.menu-item-card');
+  
+  cards.forEach(card => {
+    const cardDiet = card.dataset.diet || '';
+    const cardName = card.dataset.name || '';
+    
+    let matchesDiet = true;
+    if (currentDietaryFilter === 'VEG') {
+      matchesDiet = (cardDiet === 'VEG' || cardDiet === 'VEGAN');
+    } else if (currentDietaryFilter === 'NON_VEG') {
+      matchesDiet = (cardDiet === 'NON_VEG' || cardDiet === 'EGG');
+    }
+    
+    let matchesSearch = true;
+    if (query) {
+      matchesSearch = cardName.includes(query);
+    }
+    
+    if (matchesDiet && matchesSearch) {
+      card.style.display = 'flex';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  document.querySelectorAll('.menu-category-section').forEach(sec => {
+    const visibleCards = Array.from(sec.querySelectorAll('.menu-item-card')).filter(c => c.style.display !== 'none');
+    sec.style.display = visibleCards.length > 0 ? 'block' : 'none';
+  });
 }
 </script>
 {% endblock %}

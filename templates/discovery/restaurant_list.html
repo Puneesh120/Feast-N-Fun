@@ -8,8 +8,8 @@
   
   <!-- Header & Search Summary -->
   <div style="margin-bottom: var(--space-xl);">
-    <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Explore Kitchens</h1>
-    <p>Discover handcrafted dishes from our verified culinary partners.</p>
+    <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Bengaluru Kitchens &amp; Restaurants</h1>
+    <p>Discover handcrafted dishes from Bengaluru's iconic culinary institutions and neighborhood favorites.</p>
   </div>
 
   <!-- Filter Controls -->
@@ -23,7 +23,7 @@
             type="text" 
             name="q" 
             value="{{ selected_query }}" 
-            placeholder="Search by restaurant name, dish, or cuisine..." 
+            placeholder="Search by restaurant name, biryani, dosa, or cuisine..." 
             class="form-control"
           >
         </div>
@@ -55,8 +55,12 @@
         {% endfor %}
 
         <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-left: 12px; margin-right: 4px;">Dietary:</span>
-        <a href="{% url 'restaurant_list' %}?dietary=VEG" class="badge badge-veg">🌿 Vegetarian Only</a>
-        <a href="{% url 'restaurant_list' %}?dietary=VEGAN" class="badge badge-vegan">🌱 100% Vegan</a>
+        <a href="{% url 'restaurant_list' %}?dietary=VEG" class="badge badge-veg">
+          <span class="diet-icon diet-icon-veg"></span> Pure Veg
+        </a>
+        <a href="{% url 'restaurant_list' %}?dietary=NON_VEG" class="badge badge-nonveg">
+          <span class="diet-icon diet-icon-nonveg"></span> Non-Veg
+        </a>
       </div>
 
     </form>
@@ -101,7 +105,7 @@
               {{ restaurant.tagline }}
             </p>
             <div class="restaurant-footer">
-              <span>Min. ${{ restaurant.minimum_order_amount }}</span>
+              <span>Min. ₹{{ restaurant.minimum_order_amount }}</span>
               <a href="{% url 'restaurant_detail' restaurant.slug %}" class="btn btn-primary btn-sm">
                 View Menu &rarr;
               </a>

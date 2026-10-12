@@ -103,7 +103,7 @@ def confirm_delivery_view(request, assignment_id):
 
     try:
         DeliveryService.confirm_delivery(assignment, request.user, notes=notes)
-        messages.success(request, f"Order #{assignment.order.order_number} marked DELIVERED! Payment of ${assignment.partner_fee} credited.")
+        messages.success(request, f"Order #{assignment.order.order_number} marked DELIVERED! Payment of ₹{assignment.partner_fee} credited.")
     except ValidationError as err:
         messages.error(request, str(err))
 

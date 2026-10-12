@@ -23,7 +23,7 @@
               </span>
             </div>
             <div style="font-size: 0.875rem; color: var(--text-secondary);">
-              Order #{{ order.order_number }} &bull; {{ order.created_at|date:"M d, Y @ H:i" }} &bull; ${{ order.final_total }}
+              Order #{{ order.order_number }} &bull; {{ order.created_at|date:"M d, Y @ H:i" }} &bull; ₹{{ order.final_total }}
             </div>
             <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
               {% for itm in order.items.all %}

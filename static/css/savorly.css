@@ -1,39 +1,63 @@
 /* ==========================================================================
-   Savorly Design System — Premium Food Delivery Platform
+   Savorly Design System — Bengaluru Premium Food Delivery Platform
    "Good food. Beautifully delivered."
+   Inspired by India's finest culinary experiences (Swiggy / Zomato)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
 :root {
-  /* Color Tokens */
-  --bg-primary: #FFFDF8;        /* Rich ivory */
-  --bg-secondary: #F3EBDD;      /* Warm beige */
-  --bg-card: #FAF6EF;           /* Soft cream */
-  --bg-card-hover: #F6EFE3;
+  /* Unique Light Palette */
+  --bg-primary: #FAF9F5;        /* Crisp porcelain / Alabaster linen */
+  --bg-secondary: #F3EFE7;      /* Warm cardamom cream */
+  --bg-card: #FFFFFF;           /* Crisp modern white card surface */
+  --bg-card-hover: #FCFBF8;
   --bg-surface: #FFFFFF;
 
-  --text-primary: #382D25;      /* Deep espresso */
-  --text-secondary: #807366;    /* Muted brown */
-  --text-muted: #A39688;
-  --text-inverse: #FFFDF8;
+  --text-primary: #1E1A17;      /* Deep roasted charcoal espresso */
+  --text-secondary: #5C554E;    /* Warm stone slate */
+  --text-muted: #8E857C;
+  --text-inverse: #FFFFFF;
 
-  --action-primary: #66745A;    /* Sage green */
-  --action-hover: #515F47;      /* Dark olive */
-  --action-light: #EBF0E6;
+  /* Primary Brand Action — Warm Saffron Sunset / Terracotta Coral */
+  --action-primary: #E45738;    
+  --action-hover: #CF4425;      
+  --action-light: #FDF1ED;
+  --action-border: #F7D0C5;
 
-  --border-color: #E5DACA;      /* Soft sand */
-  --border-light: #EFE8DC;
-  --border-dark: #D4C5B0;
+  /* Spiced Herb & Botanical Accents */
+  --accent-mint: #0E8A61;       /* Fresh Curry Leaf / Mint Emerald */
+  --accent-mint-light: #E7F6F0;
+  --accent-mint-border: #B7E4D3;
 
-  --status-success: #4A6B53;    /* Muted forest green */
-  --status-success-bg: #EAF2EC;
-  --status-warning: #C48A36;    /* Soft ochre */
-  --status-warning-bg: #FCF4E8;
-  --status-error: #A34B43;      /* Muted brick red */
-  --status-error-bg: #FAECEB;
-  --status-info: #4F6D7A;
-  --status-info-bg: #EDF3F5;
+  --accent-turmeric: #D97706;   /* Golden Haldi / Royal Turmeric */
+  --accent-turmeric-light: #FEF8EC;
+  --accent-turmeric-border: #FDE68A;
+
+  --accent-amethyst: #7C3AED;   /* Royal Cardamom / Orchid */
+  --accent-amethyst-light: #F3EFFC;
+  --accent-amethyst-border: #DDD6FE;
+
+  --border-color: #E8DFD3;      /* Soft sand stone */
+  --border-light: #F2ECE3;
+  --border-dark: #D4C7B8;
+
+  /* Standard Indian Dietary Indicators */
+  --status-veg: #16A34A;
+  --status-veg-bg: #EAF7EE;
+  --status-nonveg: #DC2626;
+  --status-nonveg-bg: #FEECEB;
+  --status-egg: #D97706;
+  --status-egg-bg: #FEF3C7;
+
+  --status-success: #0E8A61;
+  --status-success-bg: #E7F6F0;
+  --status-warning: #D97706;
+  --status-warning-bg: #FEF8EC;
+  --status-error: #DC2626;
+  --status-error-bg: #FEECEB;
+  --status-info: #2563EB;
+  --status-info-bg: #EFF6FF;
 
   /* Typography */
   --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -51,14 +75,15 @@
   --space-3xl: 4.5rem;
 
   /* Layout & Radii */
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
   --radius-pill: 9999px;
 
-  --shadow-sm: 0 1px 3px rgba(56, 45, 37, 0.05);
-  --shadow-md: 0 4px 12px rgba(56, 45, 37, 0.08);
-  --shadow-lg: 0 12px 32px rgba(56, 45, 37, 0.10);
+  --shadow-sm: 0 1px 3px rgba(30, 26, 23, 0.04), 0 1px 2px rgba(30, 26, 23, 0.02);
+  --shadow-md: 0 4px 14px rgba(30, 26, 23, 0.06), 0 1px 3px rgba(30, 26, 23, 0.03);
+  --shadow-lg: 0 12px 32px rgba(30, 26, 23, 0.08);
 
   --transition-fast: 0.15s ease;
   --transition-normal: 0.25s ease;
@@ -134,20 +159,19 @@ a:hover {
 
 /* Global Navigation */
 .navbar {
-  background-color: var(--bg-primary);
+  background-color: rgba(250, 249, 245, 0.96);
   border-bottom: 1px solid var(--border-color);
   position: sticky;
   top: 0;
   z-index: 100;
-  backdrop-filter: blur(8px);
-  background-color: rgba(255, 253, 248, 0.94);
+  backdrop-filter: blur(10px);
 }
 
 .navbar-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 72px;
+  height: 74px;
   gap: var(--space-lg);
 }
 
@@ -163,15 +187,38 @@ a:hover {
 }
 
 .brand-symbol {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   background-color: var(--action-primary);
   color: var(--text-inverse);
-  border-radius: 8px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
+  box-shadow: 0 2px 6px rgba(228, 87, 56, 0.25);
+}
+
+/* Bangalore Location Picker Pill (Zomato/Swiggy style) */
+.location-picker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.4rem 0.85rem;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.location-picker-btn:hover {
+  border-color: var(--action-primary);
+  background-color: var(--action-light);
+  color: var(--action-primary);
 }
 
 .nav-links {
@@ -183,7 +230,7 @@ a:hover {
 
 .nav-link {
   color: var(--text-primary);
-  font-weight: 500;
+  font-weight: 600;
   font-size: 0.95rem;
   padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-sm);
@@ -192,7 +239,7 @@ a:hover {
 
 .nav-link:hover {
   background-color: var(--bg-secondary);
-  color: var(--action-hover);
+  color: var(--action-primary);
 }
 
 .nav-actions {
@@ -228,12 +275,14 @@ a:hover {
   background-color: var(--action-primary);
   color: var(--text-inverse);
   border-color: var(--action-primary);
+  box-shadow: 0 2px 8px rgba(228, 87, 56, 0.22);
 }
 
 .btn-primary:hover {
   background-color: var(--action-hover);
   border-color: var(--action-hover);
   color: var(--text-inverse);
+  transform: translateY(-1px);
 }
 
 .btn-secondary {
@@ -243,7 +292,7 @@ a:hover {
 }
 
 .btn-secondary:hover {
-  background-color: #E9DECD;
+  background-color: #ECE5DA;
   color: var(--text-primary);
 }
 
@@ -256,7 +305,7 @@ a:hover {
 .btn-outline:hover {
   border-color: var(--action-primary);
   color: var(--action-primary);
-  background-color: rgba(102, 116, 90, 0.05);
+  background-color: var(--action-light);
 }
 
 .btn-sm {
@@ -269,12 +318,98 @@ a:hover {
   font-size: 1.05rem;
 }
 
+/* Dish Add Button (Swiggy / Zomato Signature) */
+.btn-dish-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #FFFFFF;
+  color: var(--accent-mint);
+  border: 1.5px solid var(--accent-mint);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 1.2rem;
+  font-weight: 800;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  box-shadow: 0 2px 6px rgba(14, 138, 97, 0.12);
+}
+
+.btn-dish-add:hover {
+  background-color: var(--accent-mint);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.customisable-text {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-top: 3px;
+}
+
+/* Indian Dietary Indicators (Pure Veg / Non-Veg / Egg) */
+.diet-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.diet-icon-veg {
+  border: 1.5px solid var(--status-veg);
+  background-color: #FFFFFF;
+}
+
+.diet-icon-veg::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background-color: var(--status-veg);
+  border-radius: 50%;
+}
+
+.diet-icon-nonveg {
+  border: 1.5px solid var(--status-nonveg);
+  background-color: #FFFFFF;
+}
+
+.diet-icon-nonveg::after {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 4.5px solid transparent;
+  border-right: 4.5px solid transparent;
+  border-bottom: 7px solid var(--status-nonveg);
+}
+
+.diet-icon-egg {
+  border: 1.5px solid var(--status-egg);
+  background-color: #FFFFFF;
+}
+
+.diet-icon-egg::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background-color: var(--status-egg);
+  border-radius: 50%;
+}
+
 /* Cards */
 .card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: var(--space-lg);
+  box-shadow: var(--shadow-sm);
   transition: transform var(--transition-normal), box-shadow var(--transition-normal), border-color var(--transition-normal);
 }
 
@@ -287,7 +422,7 @@ a:hover {
 }
 
 .card-clickable:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   box-shadow: var(--shadow-md);
 }
 
@@ -295,35 +430,48 @@ a:hover {
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.6rem;
+  gap: 4px;
+  padding: 0.25rem 0.65rem;
   border-radius: var(--radius-pill);
   font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .badge-veg {
-  background-color: #EBF5ED;
-  color: #2F6C3D;
-  border: 1px solid #C4E3CA;
+  background-color: var(--status-veg-bg);
+  color: var(--status-veg);
+  border: 1px solid #B8E4C5;
 }
 
 .badge-nonveg {
-  background-color: #FAECEB;
-  color: #A34B43;
-  border: 1px solid #EBC4C1;
-}
-
-.badge-vegan {
-  background-color: #EFF8EE;
-  color: #3C753A;
-  border: 1px solid #CEE8CD;
+  background-color: var(--status-nonveg-bg);
+  color: var(--status-nonveg);
+  border: 1px solid #FBC0BD;
 }
 
 .badge-primary {
   background-color: var(--action-light);
   color: var(--action-primary);
+  border: 1px solid var(--action-border);
+}
+
+.badge-mint {
+  background-color: var(--accent-mint-light);
+  color: var(--accent-mint);
+  border: 1px solid var(--accent-mint-border);
+}
+
+.badge-gold {
+  background-color: var(--accent-turmeric-light);
+  color: var(--accent-turmeric);
+  border: 1px solid var(--accent-turmeric-border);
+}
+
+.badge-purple {
+  background-color: var(--accent-amethyst-light);
+  color: var(--accent-amethyst);
+  border: 1px solid var(--accent-amethyst-border);
 }
 
 .badge-warning {
@@ -359,13 +507,7 @@ a:hover {
 .form-control:focus, .form-select:focus {
   outline: none;
   border-color: var(--action-primary);
-  box-shadow: 0 0 0 3px rgba(102, 116, 90, 0.15);
-}
-
-.form-text {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  margin-top: 0.25rem;
+  box-shadow: 0 0 0 3px rgba(228, 87, 56, 0.15);
 }
 
 /* Alerts */
@@ -382,25 +524,25 @@ a:hover {
 .alert-success {
   background-color: var(--status-success-bg);
   color: var(--status-success);
-  border: 1px solid #C5DFCD;
+  border: 1px solid #B4E6D2;
 }
 
 .alert-error {
   background-color: var(--status-error-bg);
   color: var(--status-error);
-  border: 1px solid #EBC4C1;
+  border: 1px solid #FBC0BD;
 }
 
 .alert-warning {
   background-color: var(--status-warning-bg);
   color: var(--status-warning);
-  border: 1px solid #F5E1C3;
+  border: 1px solid #FDE68A;
 }
 
 /* Hero Section */
 .hero-section {
   padding: var(--space-3xl) 0 var(--space-2xl) 0;
-  background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+  background: linear-gradient(180deg, #F5EFE7 0%, var(--bg-primary) 100%);
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -420,7 +562,7 @@ a:hover {
 }
 
 .hero-subtitle {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   color: var(--text-secondary);
   margin-bottom: var(--space-xl);
   max-width: 540px;
@@ -430,11 +572,11 @@ a:hover {
   display: flex;
   align-items: center;
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
+  border: 1.5px solid var(--border-color);
   border-radius: var(--radius-pill);
-  padding: 0.35rem 0.5rem 0.35rem 1.25rem;
-  box-shadow: var(--shadow-sm);
-  max-width: 580px;
+  padding: 0.4rem 0.5rem 0.4rem 1.25rem;
+  box-shadow: var(--shadow-md);
+  max-width: 600px;
 }
 
 .hero-search-input {
@@ -451,7 +593,7 @@ a:hover {
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-lg); }
 .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-lg); }
 
-/* Restaurant Card */
+/* Restaurant Card (Swiggy / Zomato Inspired) */
 .restaurant-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -460,6 +602,7 @@ a:hover {
   transition: all var(--transition-normal);
   display: flex;
   flex-direction: column;
+  box-shadow: var(--shadow-sm);
 }
 
 .restaurant-card:hover {
@@ -470,7 +613,7 @@ a:hover {
 
 .restaurant-img-wrap {
   position: relative;
-  height: 190px;
+  height: 200px;
   background-color: var(--bg-secondary);
   overflow: hidden;
 }
@@ -483,20 +626,20 @@ a:hover {
 }
 
 .restaurant-card:hover .restaurant-img {
-  transform: scale(1.03);
+  transform: scale(1.04);
 }
 
 .restaurant-badge-time {
   position: absolute;
   bottom: 12px;
   right: 12px;
-  background: rgba(56, 45, 37, 0.88);
-  color: var(--text-inverse);
-  padding: 0.25rem 0.6rem;
+  background: rgba(30, 26, 23, 0.88);
+  color: #FFFFFF;
+  padding: 0.3rem 0.65rem;
   border-radius: var(--radius-pill);
   font-size: 0.75rem;
-  font-weight: 600;
-  backdrop-filter: blur(4px);
+  font-weight: 700;
+  backdrop-filter: blur(6px);
 }
 
 .restaurant-content {
@@ -519,13 +662,17 @@ a:hover {
   color: var(--text-primary);
 }
 
+/* Zomato / Swiggy Style Rating Badge */
 .restaurant-rating {
-  background-color: var(--action-primary);
-  color: var(--text-inverse);
-  padding: 0.15rem 0.45rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.8rem;
-  font-weight: 700;
+  background-color: #24963F;
+  color: #FFFFFF;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 
 .restaurant-meta {
@@ -540,20 +687,26 @@ a:hover {
   border-top: 1px solid var(--border-light);
   display: flex;
   justify-content: space-between;
-  font-size: 0.8rem;
+  font-size: 0.825rem;
   color: var(--text-muted);
 }
 
-/* Menu Item Card */
+/* Menu Item Card (Swiggy / Zomato Layout) */
 .menu-item-card {
   display: flex;
   justify-content: space-between;
-  gap: var(--space-md);
+  gap: var(--space-lg);
   padding: var(--space-lg);
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   margin-bottom: var(--space-md);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast);
+}
+
+.menu-item-card:hover {
+  border-color: var(--border-dark);
 }
 
 .menu-item-info {
@@ -564,10 +717,11 @@ a:hover {
   font-size: 1.1rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
+  color: var(--text-primary);
 }
 
 .menu-item-price {
-  font-weight: 700;
+  font-weight: 800;
   color: var(--text-primary);
   font-size: 1.05rem;
   margin-bottom: 0.5rem;
@@ -582,16 +736,71 @@ a:hover {
 .menu-item-actions {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  min-width: 110px;
+  width: 120px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.menu-item-thumb {
+  width: 110px;
+  height: 100px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--bg-secondary);
+  position: relative;
+  border: 1px solid var(--border-color);
+}
+
+.menu-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Sticky Filter & Category Bar for Restaurant Detail */
+.menu-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+  margin-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 74px;
+  background-color: rgba(250, 249, 245, 0.96);
+  backdrop-filter: blur(10px);
+  z-index: 50;
+  flex-wrap: wrap;
+}
+
+.filter-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--bg-card);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.filter-pill-btn.active, .filter-pill-btn:hover {
+  border-color: var(--action-primary);
+  background-color: var(--action-light);
+  color: var(--action-primary);
 }
 
 /* Modals */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(56, 45, 37, 0.55);
+  background-color: rgba(30, 26, 23, 0.6);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -608,7 +817,7 @@ a:hover {
 }
 
 .modal-box {
-  background-color: var(--bg-primary);
+  background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   width: 90%;
@@ -628,7 +837,7 @@ a:hover {
 /* Footer */
 .footer {
   margin-top: auto;
-  background-color: var(--bg-secondary);
+  background-color: #F4EFEB;
   border-top: 1px solid var(--border-color);
   padding: var(--space-2xl) 0 var(--space-xl) 0;
   color: var(--text-secondary);
@@ -663,6 +872,6 @@ a:hover {
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr; }
   .hero-title { font-size: 2.35rem; }
-  .navbar-inner { height: 60px; }
+  .navbar-inner { height: 64px; }
   .nav-links { display: none; }
 }

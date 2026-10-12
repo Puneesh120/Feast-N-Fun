@@ -45,7 +45,7 @@
                   {% if item.selected_addons.exists %}
                     <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
                       {% for add_rel in item.selected_addons.all %}
-                        + {{ add_rel.addon.name }} (${{ add_rel.addon.price }}){% if not forloop.last %}, {% endif %}
+                        + {{ add_rel.addon.name }} (₹{{ add_rel.addon.price }}){% if not forloop.last %}, {% endif %}
                       {% endfor %}
                     </div>
                   {% endif %}
@@ -55,7 +55,7 @@
                     </div>
                   {% endif %}
                   <div style="margin-top: 0.5rem; font-weight: 700; color: var(--action-primary);">
-                    ${{ item.line_total }} <span style="font-size: 0.8rem; font-weight: 400; color: var(--text-muted);">(${{ item.unit_price }} each)</span>
+                    ₹{{ item.line_total }} <span style="font-size: 0.8rem; font-weight: 400; color: var(--text-muted);">(₹{{ item.unit_price }} each)</span>
                   </div>
                 </div>
 
@@ -87,7 +87,7 @@
             <div style="display: flex; justify-content: space-between; align-items: center; background: var(--action-light); padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--action-primary);">
               <div>
                 <strong style="color: var(--action-primary);">🏷 {{ cart.applied_coupon_code }}</strong>
-                <span style="font-size: 0.85rem; color: var(--text-secondary); margin-left: 8px;">Applied (-${{ totals.discount_amount }})</span>
+                <span style="font-size: 0.85rem; color: var(--text-secondary); margin-left: 8px;">Applied (-₹{{ totals.discount_amount }})</span>
               </div>
               <form action="{% url 'remove_coupon' %}" method="POST">
                 {% csrf_token %}
@@ -114,42 +114,42 @@
           <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem; font-size: 0.95rem;">
             <div style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-secondary);">Item Subtotal</span>
-              <span>${{ totals.subtotal }}</span>
+              <span>₹{{ totals.subtotal }}</span>
             </div>
             <div style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-secondary);">Packaging Charge</span>
-              <span>${{ totals.packaging_charge }}</span>
+              <span>₹{{ totals.packaging_charge }}</span>
             </div>
             <div style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-secondary);">Delivery Fee</span>
               {% if totals.delivery_fee == 0 %}
                 <span style="color: var(--status-success); font-weight: 600;">FREE</span>
               {% else %}
-                <span>${{ totals.delivery_fee }}</span>
+                <span>₹{{ totals.delivery_fee }}</span>
               {% endif %}
             </div>
             <div style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-secondary);">Estimated Tax (5%)</span>
-              <span>${{ totals.tax_amount }}</span>
+              <span>₹{{ totals.tax_amount }}</span>
             </div>
 
             {% if totals.discount_amount > 0 %}
               <div style="display: flex; justify-content: space-between; color: var(--status-success); font-weight: 600;">
                 <span>Voucher Discount</span>
-                <span>-${{ totals.discount_amount }}</span>
+                <span>-₹{{ totals.discount_amount }}</span>
               </div>
             {% endif %}
 
             <div style="border-top: 2px solid var(--border-color); padding-top: 0.75rem; display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 800; color: var(--text-primary);">
               <span>To Pay</span>
-              <span style="color: var(--action-primary);">${{ totals.final_total }}</span>
+              <span style="color: var(--action-primary);">₹{{ totals.final_total }}</span>
             </div>
           </div>
 
           <!-- Minimum Order Check -->
           {% if totals.subtotal < cart.restaurant.minimum_order_amount %}
             <div class="alert alert-warning" style="font-size: 0.85rem; margin-bottom: 1rem;">
-              Minimum order for {{ cart.restaurant.name }} is ${{ cart.restaurant.minimum_order_amount }}. Please add ${{ cart.restaurant.minimum_order_amount|floatformat:2 }} worth of items.
+              Minimum order for {{ cart.restaurant.name }} is ₹{{ cart.restaurant.minimum_order_amount }}. Please add ₹{{ cart.restaurant.minimum_order_amount|floatformat:2 }} worth of items.
             </div>
             <button class="btn btn-secondary" style="width: 100%; opacity: 0.6; cursor: not-allowed;" disabled>
               Minimum Order Not Met

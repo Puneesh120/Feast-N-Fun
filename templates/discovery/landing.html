@@ -9,13 +9,13 @@
   <div class="container hero-grid">
     <div>
       <div class="badge badge-primary" style="margin-bottom: 1rem; letter-spacing: 0.08em;">
-        ★ CURATED CULINARY EXPERIENCES
+        ★ BENGALURU'S FINEST CULINARY PLATFORM
       </div>
       <h1 class="hero-title editorial-title">
-        Find something worth savoring.
+        Good food. Beautifully delivered in Bengaluru.
       </h1>
       <p class="hero-subtitle">
-        Elevated food delivery from passionate neighborhood kitchens, organic bakers, and Michelin-trained chefs. Thoughtfully prepared and beautifully delivered to your table.
+        Elevated food delivery from Bengaluru's legendary institutions, iconic tiffin rooms, royal biryani houses, and artisanal dessert studios. Delivered fresh to your doorstep.
       </p>
 
       <!-- Live Search Bar -->
@@ -24,47 +24,52 @@
         <input 
           type="text" 
           name="q" 
-          placeholder="Search for handmade pasta, ramen, artisan bakeries..." 
+          placeholder="Search for Meghana Biryani, Vidyarthi Bhavan Dosa, Truffles Burgers..." 
           class="hero-search-input"
           aria-label="Search restaurants and dishes"
           required
         >
         <button type="submit" class="btn btn-primary">
-          Explore Kitchens
+          Explore Bengaluru
         </button>
       </form>
 
       <!-- Quick Mood Tags -->
       <div style="display: flex; align-items: center; gap: 8px; margin-top: 1.25rem; flex-wrap: wrap;">
         <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Curated Moods:</span>
-        <a href="{% url 'restaurant_list' %}?collection=comfort-food-favorites" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Comfort Favorites</a>
-        <a href="{% url 'restaurant_list' %}?collection=under-30-minutes" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Under 30 Mins</a>
-        <a href="{% url 'restaurant_list' %}?dietary=VEGAN" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Organic &amp; Vegan</a>
+        <a href="{% url 'restaurant_list' %}?collection=legendary-bengaluru-biryanis" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Legendary Biryanis</a>
+        <a href="{% url 'restaurant_list' %}?collection=heritage-tiffins-filter-kaapi" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Crispy Dosas &amp; Kaapi</a>
+        <a href="{% url 'restaurant_list' %}?dietary=VEG" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Pure Veg Heritage</a>
+        <a href="{% url 'restaurant_list' %}?collection=ice-cream-sundaes-desserts" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Corner House DBC</a>
       </div>
     </div>
 
     <!-- Editorial Visual Graphic with Real Food Photography -->
     <div style="position: relative;">
       <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md);">
-        <div style="height: 200px; width: 100%; overflow: hidden; position: relative;">
-          <img src="/media/dishes/tajarin_tartufo.jpg" alt="Tajarin al Tartufo Nero" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'">
+        <div style="height: 220px; width: 100%; overflow: hidden; position: relative;">
+          <img src="/media/dishes/biryani.jpg" alt="Meghana Special Chicken Biryani" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='/media/restaurants/covers/meghana.jpg'">
           <div style="position: absolute; top: 12px; right: 12px;">
-            <span class="badge badge-primary" style="background: rgba(255, 253, 248, 0.95); color: var(--action-primary); backdrop-filter: blur(4px);">★ Chef Selection</span>
+            <span class="badge badge-gold" style="background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(4px);">★ Bengaluru Favorite</span>
           </div>
         </div>
         <div style="padding: 1.5rem;">
+          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 0.35rem;">
+            <span class="diet-icon diet-icon-nonveg"></span>
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--status-nonveg);">NON-VEG</span>
+          </div>
           <div style="font-size: 1.35rem; font-family: var(--font-editorial); margin-bottom: 0.35rem; color: var(--text-primary);">
-            Tajarin al Tartufo Nero
+            Meghana Special Chicken Biryani
           </div>
           <p style="font-size: 0.875rem; margin-bottom: 1rem; color: var(--text-secondary);">
-            40-egg-yolk thin tagliolini pasta tossed in mountain cultured butter and shaved Norcia black truffles.
+            Succulent boneless chicken morsels tossed in fiery secret Andhra spices, layered over fragrant ghee basmati rice with mirchi salan.
           </p>
           <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
             <div>
-              <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">The Truffle Table</span>
-              <span style="font-weight: 700; font-size: 1.15rem; color: var(--action-primary);">$24.50</span>
+              <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">Meghana Foods &bull; Koramangala</span>
+              <span style="font-weight: 800; font-size: 1.2rem; color: var(--action-primary);">₹330.00</span>
             </div>
-            <a href="{% url 'restaurant_detail' 'the-truffle-table' %}" class="btn btn-secondary btn-sm">Order Dish &rarr;</a>
+            <a href="{% url 'restaurant_detail' 'meghana-foods' %}" class="btn btn-primary btn-sm">Order Now &rarr;</a>
           </div>
         </div>
       </div>
@@ -146,7 +151,7 @@
               {{ restaurant.tagline }}
             </p>
             <div class="restaurant-footer">
-              <span>Min. ${{ restaurant.minimum_order_amount }}</span>
+              <span>Min. ₹{{ restaurant.minimum_order_amount }}</span>
               <a href="{% url 'restaurant_detail' restaurant.slug %}" class="btn btn-primary btn-sm">
                 View Menu &rarr;
               </a>
@@ -181,7 +186,7 @@
           <div style="padding: var(--space-md); flex: 1; display: flex; flex-direction: column;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.25rem;">
               <h3 style="font-size: 1.1rem;">{{ dish.name }}</h3>
-              <span style="font-weight: 700; color: var(--action-primary);">${{ dish.base_price }}</span>
+              <span style="font-weight: 700; color: var(--action-primary);">₹{{ dish.base_price }}</span>
             </div>
             <span style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">by {{ dish.restaurant.name }}</span>
             <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem; flex: 1;">{{ dish.description|truncatewords:16 }}</p>

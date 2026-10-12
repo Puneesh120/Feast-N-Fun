@@ -102,7 +102,7 @@
                   {% if item.addons.exists %}
                     <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
                       {% for add in item.addons.all %}
-                        + {{ add.addon_name_snapshot }} (${{ add.price_snapshot }}){% if not forloop.last %}, {% endif %}
+                        + {{ add.addon_name_snapshot }} (₹{{ add.price_snapshot }}){% if not forloop.last %}, {% endif %}
                       {% endfor %}
                     </div>
                   {% endif %}
@@ -113,7 +113,7 @@
                   {% endif %}
                 </div>
               </div>
-              <span style="font-weight: 700;">${{ item.line_total_snapshot }}</span>
+              <span style="font-weight: 700;">₹{{ item.line_total_snapshot }}</span>
             </div>
           {% endfor %}
         </div>
@@ -209,29 +209,29 @@
         <div style="border-top: 1px solid var(--border-color); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem;">
           <div style="display: flex; justify-content: space-between;">
             <span style="color: var(--text-secondary);">Subtotal</span>
-            <span>${{ order.subtotal }}</span>
+            <span>₹{{ order.subtotal }}</span>
           </div>
           <div style="display: flex; justify-content: space-between;">
             <span style="color: var(--text-secondary);">Packaging</span>
-            <span>${{ order.packaging_charge }}</span>
+            <span>₹{{ order.packaging_charge }}</span>
           </div>
           <div style="display: flex; justify-content: space-between;">
             <span style="color: var(--text-secondary);">Delivery</span>
-            <span>{% if order.delivery_fee == 0 %}FREE{% else %}${{ order.delivery_fee }}{% endif %}</span>
+            <span>{% if order.delivery_fee == 0 %}FREE{% else %}₹{{ order.delivery_fee }}{% endif %}</span>
           </div>
           <div style="display: flex; justify-content: space-between;">
             <span style="color: var(--text-secondary);">Tax</span>
-            <span>${{ order.tax_amount }}</span>
+            <span>₹{{ order.tax_amount }}</span>
           </div>
           {% if order.discount_amount > 0 %}
             <div style="display: flex; justify-content: space-between; color: var(--status-success); font-weight: 600;">
               <span>Discount</span>
-              <span>-${{ order.discount_amount }}</span>
+              <span>-₹{{ order.discount_amount }}</span>
             </div>
           {% endif %}
           <div style="border-top: 2px solid var(--border-color); padding-top: 0.75rem; display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 800; color: var(--text-primary);">
             <span>Total Paid</span>
-            <span style="color: var(--action-primary);">${{ order.final_total }}</span>
+            <span style="color: var(--action-primary);">₹{{ order.final_total }}</span>
           </div>
         </div>
 

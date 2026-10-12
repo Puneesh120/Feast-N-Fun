@@ -9,13 +9,13 @@ from restaurants.models import Restaurant
 class Coupon(TimeStampedModel):
     class DiscountType(models.TextChoices):
         PERCENTAGE = 'PERCENTAGE', 'Percentage Discount (%)'
-        FIXED = 'FIXED', 'Fixed Amount ($)'
+        FIXED = 'FIXED', 'Fixed Amount (₹)'
 
     code = models.CharField(max_length=30, unique=True, db_index=True)
     title = models.CharField(max_length=120)
     description = models.TextField(blank=True)
     discount_type = models.CharField(max_length=15, choices=DiscountType.choices, default=DiscountType.PERCENTAGE)
-    discount_value = models.DecimalField(max_digits=6, decimal_places=2, help_text="Percentage (e.g. 20) or Dollar amount (e.g. 5.00)")
+    discount_value = models.DecimalField(max_digits=6, decimal_places=2, help_text="Percentage (e.g. 20) or Rupee amount (e.g. 100.00)")
     
     # Eligibility & Limits
     min_order_amount = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
@@ -47,7 +47,7 @@ class Coupon(TimeStampedModel):
 
     def calculate_discount(self, subtotal):
         if subtotal < self.min_order_amount:
-            return Decimal('0.00'), f"Minimum order amount of ${self.min_order_amount} required."
+            return Decimal('0.00'), f"Minimum order amount of ₹{self.min_order_amount} required."
         
         if self.discount_type == self.DiscountType.PERCENTAGE:
             calc = (subtotal * (self.discount_value / Decimal('100.00'))).quantize(Decimal('0.01'))
