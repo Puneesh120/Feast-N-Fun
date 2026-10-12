@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Checkout — Savorly{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+
+  <div style="margin-bottom: var(--space-xl);">
+    <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Checkout</h1>
+    <p>Complete your delivery address and payment details below.</p>
+  </div>
+
+  <form action="{% url 'checkout' %}" method="POST">
+    {% csrf_token %}
+
+    <div style="display: grid; grid-template-columns: 1fr 380px; gap: var(--space-2xl); align-items: start;">
+      
+      <!-- Left Column: Address, Payment, and Notes -->
+      <div style="display: flex; flex-direction: column; gap: var(--space-xl);">
+        
+        <!-- Step 1: Delivery Address -->
+        <div class="card" style="background-color: var(--bg-card);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+            <h3 style="font-size: 1.2rem;">1. Delivery Address</h3>
+            <span class="badge badge-primary">Step 1 of 2</span>
+          </div>
+
+          {% if addresses %}
+            <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem;">
+              {% for addr in addresses %}
+                <label style="display: flex; align-items: flex-start; gap: 12px; padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; background: var(--bg-surface);">
+                  <input type="radio" name="address_id" value="{{ addr.id }}" {% if addr.is_default or forloop.first %}checked{% endif %} style="margin-top: 4px;" onchange="toggleNewAddressForm(false)">
+                  <div style="flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <strong>{{ addr.recipient_name }}</strong>
+                      <span class="badge" style="background: var(--bg-secondary); color: var(--text-primary); font-size: 0.7rem;">{{ addr.get_label_display }}</span>
+                    </div>
+                    <p style="font-size: 0.875rem; margin-top: 0.25rem;">
+                      {{ addr.street_address }}{% if addr.landmark %}, Near {{ addr.landmark }}{% endif %}, {{ addr.city }} - {{ addr.postal_code }}
+                    </p>
+                    <span style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-top: 2px;">Phone: {{ addr.phone_number }}</span>
+                    {% if addr.delivery_instructions %}
+                      <span style="font-size: 0.75rem; color: var(--action-primary); font-style: italic; display: block; margin-top: 2px;">Note: {{ addr.delivery_instructions }}</span>
+                    {% endif %}
+                  </div>
+                </label>
+              {% endfor %}
+
+              <label style="display: flex; align-items: center; gap: 12px; padding: 0.75rem 1rem; border: 1px dashed var(--border-color); border-radius: var(--radius-sm); cursor: pointer; background: transparent;">
+                <input type="radio" name="address_id" value="new" onchange="toggleNewAddressForm(true)">
+                <span style="font-weight: 600; color: var(--action-primary);">+ Deliver to a New Address</span>
+              </label>
+            </div>
+          {% else %}
+            <input type="hidden" name="address_id" value="new">
+          {% endif %}
+
+          <!-- On-The-Fly New Address Form -->
+          <div id="newAddressForm" style="{% if addresses %}display: none;{% endif %} border-top: 1px solid var(--border-color); padding-top: 1rem;">
+            <h4 style="font-size: 1rem; margin-bottom: 0.75rem;">New Delivery Address Details</h4>
+            
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="id_recipient_name">Recipient Name</label>
+                <input type="text" name="recipient_name" id="id_recipient_name" value="{{ user.get_full_name|default:user.username }}" class="form-control" {% if not addresses %}required{% endif %}>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="id_phone_number">Contact Phone</label>
+                <input type="text" name="phone_number" id="id_phone_number" value="{{ user.phone_number|default:'+1-555-0100' }}" class="form-control" {% if not addresses %}required{% endif %}>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="id_street">Street Address &amp; Apartment / Unit</label>
+              <input type="text" name="street_address" id="id_street" placeholder="e.g. 142 River Road, Apt 3" class="form-control" {% if not addresses %}required{% endif %}>
+            </div>
+
+            <div class="grid-3">
+              <div class="form-group">
+                <label class="form-label" for="id_landmark">Landmark (Optional)</label>
+                <input type="text" name="landmark" id="id_landmark" placeholder="Near city park" class="form-control">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="id_city">City</label>
+                <input type="text" name="city" id="id_city" value="Metropolis" class="form-control" {% if not addresses %}required{% endif %}>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="id_postal">Postal Code</label>
+                <input type="text" name="postal_code" id="id_postal" value="10001" class="form-control" {% if not addresses %}required{% endif %}>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="id_instructions">Gate Code / Delivery Instructions (Optional)</label>
+              <input type="text" name="delivery_instructions" id="id_instructions" placeholder="e.g. Ring bell 2B, leave with doorman" class="form-control">
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Payment Method -->
+        <div class="card" style="background-color: var(--bg-card);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+            <h3 style="font-size: 1.2rem;">2. Payment Method</h3>
+            <span class="badge badge-primary">Step 2 of 2</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <label style="display: flex; align-items: center; gap: 12px; padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; background: var(--bg-surface);">
+              <input type="radio" name="payment_method" value="MOCK_GATEWAY" checked>
+              <div>
+                <strong style="color: var(--action-primary);">💳 Savorly Instant Online Payment (Mock Gateway)</strong>
+                <p style="font-size: 0.85rem; margin-top: 0.2rem;">Simulates credit card, debit, or UPI settlement securely for demonstration.</p>
+              </div>
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 12px; padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; background: var(--bg-surface);">
+              <input type="radio" name="payment_method" value="COD">
+              <div>
+                <strong>💵 Cash on Delivery (COD)</strong>
+                <p style="font-size: 0.85rem; margin-top: 0.2rem;">Pay in cash or tap on delivery partner arrival.</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Customer Special Notes -->
+        <div class="card" style="background-color: var(--bg-card);">
+          <h4 style="font-size: 1rem; margin-bottom: 0.5rem;">Special Notes for Restaurant or Courier</h4>
+          <textarea name="customer_notes" class="form-control" rows="2" placeholder="e.g. Please include extra chopsticks, call on arrival..."></textarea>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Final Order Summary -->
+      <div>
+        <div class="card" style="background-color: var(--bg-card); position: sticky; top: 90px;">
+          <h3 style="font-size: 1.25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+            Order Summary
+          </h3>
+
+          <div style="font-size: 0.9rem; margin-bottom: 1rem; color: var(--text-secondary);">
+            {{ cart.restaurant.name }} &bull; {{ cart.total_items }} item{{ cart.total_items|pluralize }}
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; max-height: 200px; overflow-y: auto;">
+            {% for item in cart.items.all %}
+              <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                <span>{{ item.quantity }}x {{ item.item.name }}</span>
+                <span>${{ item.line_total }}</span>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div style="border-top: 1px solid var(--border-color); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem;">
+            <div style="display: flex; justify-content: space-between;">
+              <span style="color: var(--text-secondary);">Subtotal</span>
+              <span>${{ totals.subtotal }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span style="color: var(--text-secondary);">Packaging</span>
+              <span>${{ totals.packaging_charge }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span style="color: var(--text-secondary);">Delivery</span>
+              <span>{% if totals.delivery_fee == 0 %}FREE{% else %}${{ totals.delivery_fee }}{% endif %}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span style="color: var(--text-secondary);">Tax</span>
+              <span>${{ totals.tax_amount }}</span>
+            </div>
+            {% if totals.discount_amount > 0 %}
+              <div style="display: flex; justify-content: space-between; color: var(--status-success); font-weight: 600;">
+                <span>Discount ({{ cart.applied_coupon_code }})</span>
+                <span>-${{ totals.discount_amount }}</span>
+              </div>
+            {% endif %}
+
+            <div style="border-top: 2px solid var(--border-color); padding-top: 0.75rem; display: flex; justify-content: space-between; font-size: 1.25rem; font-weight: 800; color: var(--text-primary);">
+              <span>Final Total</span>
+              <span style="color: var(--action-primary);">${{ totals.final_total }}</span>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1.25rem;">
+            Confirm &amp; Place Order &rarr;
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleNewAddressForm(isNew) {
+  const form = document.getElementById('newAddressForm');
+  if (form) {
+    form.style.display = isNew ? 'block' : 'none';
+  }
+}
+</script>
+{% endblock %}

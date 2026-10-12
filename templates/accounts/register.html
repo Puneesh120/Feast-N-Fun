@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Account — Savorly{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 600px; padding-top: var(--space-3xl); padding-bottom: var(--space-3xl);">
+  
+  <div class="card" style="background-color: var(--bg-card);">
+    <div style="text-align: center; margin-bottom: 2rem;">
+      <div class="brand-symbol" style="margin: 0 auto 0.75rem auto; width: 36px; height: 36px; font-size: 1.2rem;">✦</div>
+      <h1 style="font-size: 2rem; margin-bottom: 0.35rem;">Join Savorly</h1>
+      <p style="font-size: 0.95rem;">Choose your platform role and begin discovering or partnering.</p>
+    </div>
+
+    <form action="{% url 'register' %}" method="POST">
+      {% csrf_token %}
+
+      <!-- Role Selection -->
+      <div class="form-group">
+        <label class="form-label">I want to join as a:</label>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;">
+          <label style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.75rem; text-align: center; cursor: pointer; background: var(--bg-surface);">
+            <input type="radio" name="role" value="CUSTOMER" checked onchange="togglePartnerFields(false)">
+            <span style="display: block; font-weight: 700; font-size: 0.85rem; margin-top: 4px;">Customer</span>
+          </label>
+          <label style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.75rem; text-align: center; cursor: pointer; background: var(--bg-surface);">
+            <input type="radio" name="role" value="RESTAURANT_STAFF" onchange="togglePartnerFields(false)">
+            <span style="display: block; font-weight: 700; font-size: 0.85rem; margin-top: 4px;">Restaurant</span>
+          </label>
+          <label style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.75rem; text-align: center; cursor: pointer; background: var(--bg-surface);">
+            <input type="radio" name="role" value="DELIVERY_PARTNER" onchange="togglePartnerFields(true)">
+            <span style="display: block; font-weight: 700; font-size: 0.85rem; margin-top: 4px;">Courier</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="id_first_name">First Name</label>
+          <input type="text" name="first_name" id="id_first_name" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="id_last_name">Last Name</label>
+          <input type="text" name="last_name" id="id_last_name" class="form-control" required>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="id_username">Username</label>
+          <input type="text" name="username" id="id_username" class="form-control" placeholder="e.g. foodlover26" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="id_phone_number">Phone Number</label>
+          <input type="text" name="phone_number" id="id_phone_number" class="form-control" placeholder="+1-555-0199" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="id_email">Email Address</label>
+        <input type="email" name="email" id="id_email" class="form-control" placeholder="you@domain.com" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="id_password">Password (min 6 characters)</label>
+        <input type="password" name="password" id="id_password" class="form-control" placeholder="••••••••" required>
+      </div>
+
+      <!-- Courier Fields -->
+      <div id="courierFields" style="display: none; border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 1rem;">
+        <h4 style="font-size: 0.95rem; margin-bottom: 0.75rem;">Courier Partner Vehicle Info</h4>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="id_vehicle_type">Vehicle Type</label>
+            <select name="vehicle_type" id="id_vehicle_type" class="form-select">
+              <option value="SCOOTER">Electric Scooter / Moped</option>
+              <option value="BICYCLE">Bicycle</option>
+              <option value="MOTORCYCLE">Motorcycle</option>
+              <option value="CAR">Car</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_license">Driver License #</label>
+            <input type="text" name="license_number" id="id_license" class="form-control" placeholder="DL-XXXX-XXXX">
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1.25rem;">
+        Create Account &rarr;
+      </button>
+    </form>
+
+    <div style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem;">
+      Already have an account? <a href="{% url 'login' %}" style="font-weight: 600;">Sign in here</a>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePartnerFields(isCourier) {
+  const fields = document.getElementById('courierFields');
+  if (fields) {
+    fields.style.display = isCourier ? 'block' : 'none';
+  }
+}
+</script>
+{% endblock %}

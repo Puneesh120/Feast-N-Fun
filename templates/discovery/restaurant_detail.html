@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ restaurant.name }} — Menu &amp; Delivery | Savorly{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: var(--space-xl); padding-bottom: var(--space-3xl);">
+
+  <!-- Restaurant Header Banner Card -->
+  <div class="card" style="margin-bottom: var(--space-2xl); background-color: var(--bg-card);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1.5rem;">
+      <div style="flex: 1; min-width: 280px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem;">
+          <span class="restaurant-rating">★ {{ restaurant.average_rating }}</span>
+          <span style="font-size: 0.85rem; color: var(--text-secondary);">({{ restaurant.total_reviews }} verified reviews)</span>
+          <span class="badge badge-primary">{{ restaurant.price_tier }}</span>
+          {% if restaurant.is_currently_open %}
+            <span class="badge badge-veg">Kitchen Open</span>
+          {% else %}
+            <span class="badge badge-warning">Currently Closed</span>
+          {% endif %}
+        </div>
+        <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem;">{{ restaurant.name }}</h1>
+        <p style="font-size: 1.05rem; margin-bottom: 0.5rem; color: var(--text-primary);">{{ restaurant.tagline }}</p>
+        <p style="font-size: 0.875rem; color: var(--text-secondary);">
+          📍 {{ restaurant.street_address }}, {{ restaurant.city }} &bull; 
+          {% for cuisine in restaurant.cuisines.all %}
+            {{ cuisine.name }}{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </p>
+      </div>
+
+      <!-- Quick Delivery Metrics -->
+      <div style="display: flex; gap: 1.5rem; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem;">
+        <div style="text-align: center;">
+          <span style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Est. Delivery</span>
+          <span style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary);">{{ restaurant.delivery_estimate_display }}</span>
+        </div>
+        <div style="border-left: 1px solid var(--border-color); padding-left: 1.5rem; text-align: center;">
+          <span style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Delivery Fee</span>
+          <span style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary);">${{ restaurant.base_delivery_fee }}</span>
+        </div>
+        <div style="border-left: 1px solid var(--border-color); padding-left: 1.5rem; text-align: center;">
+          <span style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Min. Order</span>
+          <span style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary);">${{ restaurant.minimum_order_amount }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Offers Strip -->
+    {% if coupons %}
+      <div style="display: flex; gap: 0.75rem; overflow-x: auto; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+        {% for coupon in coupons %}
+          <div style="display: inline-flex; align-items: center; gap: 6px; background-color: var(--action-light); color: var(--action-primary); padding: 0.4rem 0.85rem; border-radius: var(--radius-pill); font-size: 0.825rem; font-weight: 600; white-space: nowrap;">
+            <span>🏷 {{ coupon.code }}:</span>
+            <span>{{ coupon.title }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Menu Layout: Categorized Menu & Sticky Sidebar -->
+  <div style="display: grid; grid-template-columns: 1fr 340px; gap: var(--space-2xl); align-items: start;">
+    
+    <!-- Left Column: Menu Categories & Dish Cards -->
+    <div>
+      {% for category in categories %}
+        <section style="margin-bottom: var(--space-2xl);">
+          <div style="margin-bottom: var(--space-lg); border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem;">
+            <h2>{{ category.name }}</h2>
+            {% if category.description %}
+              <p style="font-size: 0.9rem;">{{ category.description }}</p>
+            {% endif %}
+          </div>
+
+          {% for item in category.items.all %}
+            <div class="menu-item-card">
+              <div class="menu-item-info">
+                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 0.35rem;">
+                  {% if item.dietary_type == 'VEG' %}
+                    <span class="badge badge-veg">🌿 Veg</span>
+                  {% elif item.dietary_type == 'VEGAN' %}
+                    <span class="badge badge-vegan">🌱 Vegan</span>
+                  {% else %}
+                    <span class="badge badge-nonveg">🍗 Non-Veg</span>
+                  {% endif %}
+                  {% if item.is_chef_special %}
+                    <span class="badge badge-primary">★ Chef Special</span>
+                  {% endif %}
+                </div>
+                <h3 class="menu-item-title">{{ item.name }}</h3>
+                <div class="menu-item-price">${{{ item.base_price }}</div>
+                <p class="menu-item-desc">{{ item.description }}</p>
+                {% if item.calories %}
+                  <span style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">{{ item.calories }} kcal &bull; ~{{ item.preparation_time_minutes }} mins prep</span>
+                {% endif %}
+              </div>
+
+              <div class="menu-item-actions">
+                <button 
+                  type="button" 
+                  class="btn btn-primary btn-sm"
+                  onclick="openDishModal('{{ item.id }}', '{{ item.name|escapejs }}', '{{ item.base_price }}', '{{ item.description|escapejs }}', [{% for v in item.variants.all %}{'id': '{{ v.id }}', 'name': '{{ v.name|escapejs }}', 'modifier': '{{ v.price_modifier }}'}{% if not forloop.last %},{% endif %}{% endfor %}], [{% for g in item.addon_groups.all %}{'group_name': '{{ g.name|escapejs }}', 'addons': [{% for a in g.addons.all %}{'id': '{{ a.id }}', 'name': '{{ a.name|escapejs }}', 'price': '{{ a.price }}'}{% if not forloop.last %},{% endif %}{% endfor %}]}{% if not forloop.last %},{% endif %}{% endfor %}])"
+                >
+                  + Add to Cart
+                </button>
+              </div>
+            </div>
+          {% endfor %}
+        </section>
+      {% endfor %}
+
+      <!-- Customer Reviews Section -->
+      <section style="margin-top: var(--space-3xl);">
+        <h2 style="margin-bottom: var(--space-lg);">Verified Diner Reviews</h2>
+        {% if reviews %}
+          <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+            {% for review in reviews %}
+              <div class="card" style="background: var(--bg-card);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                  <span style="font-weight: 700; font-size: 0.95rem;">{{ review.customer.first_name|default:review.customer.username }}</span>
+                  <span class="restaurant-rating">★ {{ review.rating }}</span>
+                </div>
+                {% if review.title %}
+                  <h4 style="font-size: 1rem; margin-bottom: 0.25rem;">{{ review.title }}</h4>
+                {% endif %}
+                <p style="font-size: 0.9rem; margin-bottom: 0.5rem;">{{ review.comment }}</p>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">{{ review.created_at|date:"M d, Y" }}</span>
+
+                {% if review.restaurant_reply %}
+                  <div style="margin-top: 0.75rem; padding: 0.75rem; background: var(--bg-secondary); border-radius: var(--radius-sm); border-left: 3px solid var(--action-primary);">
+                    <span style="font-size: 0.8rem; font-weight: 700; color: var(--action-primary); display: block;">Response from {{ restaurant.name }}:</span>
+                    <p style="font-size: 0.85rem; margin-top: 0.25rem; color: var(--text-primary);">{{ review.restaurant_reply }}</p>
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p>No verified reviews yet. Be the first to order and leave a review!</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <!-- Right Column: Sticky Quick Order Cart Summary -->
+    <aside style="position: sticky; top: 90px;">
+      <div class="card" style="background-color: var(--bg-card);">
+        <h3 style="font-size: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          Your Order
+        </h3>
+        {% if cart_item_count > 0 %}
+          <p style="font-size: 0.9rem; margin-bottom: 1rem;">
+            You have <strong>{{ cart_item_count }} item{{ cart_item_count|pluralize }}</strong> ready for checkout.
+          </p>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-weight: 700;">
+            <span>Subtotal:</span>
+            <span>${{ cart_total }}</span>
+          </div>
+          <a href="{% url 'cart_view' %}" class="btn btn-primary" style="width: 100%;">
+            Review Cart &amp; Checkout &rarr;
+          </a>
+        {% else %}
+          <div style="text-align: center; padding: 1.5rem 0;">
+            <span style="font-size: 2rem; display: block; margin-bottom: 0.5rem;">🛒</span>
+            <p style="font-size: 0.9rem;">Your cart is empty.</p>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Select dishes from the menu to begin.</span>
+          </div>
+        {% endif %}
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<!-- Interactive Dish Customization Modal -->
+<div id="dishCustomizeModal" class="modal-overlay" data-base-price="0">
+  <div class="modal-box">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+      <div>
+        <h3 id="modalDishTitle" style="font-size: 1.35rem;">Customize Dish</h3>
+        <p id="modalDishDesc" style="font-size: 0.875rem; margin-top: 0.25rem;"></p>
+      </div>
+      <button type="button" data-close-modal style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+    </div>
+
+    <form id="dishCustomizationForm" action="{% url 'add_to_cart' %}" method="POST">
+      {% csrf_token %}
+      <input type="hidden" name="item_id" id="modalItemId" value="">
+
+      <!-- Variants Container -->
+      <div id="modalVariantsSection" style="margin-bottom: 1.25rem; display: none;">
+        <label class="form-label">Portion / Option:</label>
+        <div id="modalVariantsList" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+      </div>
+
+      <!-- Add-Ons Container -->
+      <div id="modalAddonsSection" style="margin-bottom: 1.25rem; display: none;">
+        <div id="modalAddonsList"></div>
+      </div>
+
+      <!-- Special Instructions -->
+      <div class="form-group">
+        <label class="form-label" for="modalInstructions">Kitchen Notes (Optional):</label>
+        <textarea name="instructions" id="modalInstructions" class="form-control" rows="2" placeholder="e.g. Extra napkins, dressing on side..."></textarea>
+      </div>
+
+      <!-- Quantity & Price Calculation -->
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <label for="modalItemQty" class="form-label" style="margin-bottom: 0;">Qty:</label>
+          <input type="number" name="quantity" id="modalItemQty" value="1" min="1" max="20" class="form-control" style="width: 70px; text-align: center;" onchange="updateModalItemPrice()">
+        </div>
+
+        <div style="text-align: right;">
+          <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">Total:</span>
+          <span id="modalTotalPriceDisplay" style="font-size: 1.35rem; font-weight: 700; color: var(--action-primary);">$0.00</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 1.25rem;">
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          Add to Cart
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openDishModal(itemId, itemName, basePrice, description, variants, addonGroups) {
+  const modal = document.getElementById('dishCustomizeModal');
+  modal.dataset.basePrice = basePrice;
+  
+  document.getElementById('modalItemId').value = itemId;
+  document.getElementById('modalDishTitle').textContent = itemName;
+  document.getElementById('modalDishDesc').textContent = description;
+  document.getElementById('modalItemQty').value = 1;
+  document.getElementById('modalInstructions').value = '';
+
+  // Render Variants
+  const variantsSection = document.getElementById('modalVariantsSection');
+  const variantsList = document.getElementById('modalVariantsList');
+  variantsList.innerHTML = '';
+
+  if (variants && variants.length > 0) {
+    variantsSection.style.display = 'block';
+    variants.forEach((v, index) => {
+      const mod = parseFloat(v.modifier);
+      const modText = mod > 0 ? ` (+$${mod.toFixed(2)})` : '';
+      const checked = index === 0 ? 'checked' : '';
+      const div = document.createElement('div');
+      div.innerHTML = `
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.95rem;">
+          <input type="radio" name="variant_id" value="${v.id}" data-modifier="${v.modifier}" ${checked} onchange="updateModalItemPrice()">
+          <span>${v.name}${modText}</span>
+        </label>
+      `;
+      variantsList.appendChild(div);
+    });
+  } else {
+    variantsSection.style.display = 'none';
+  }
+
+  // Render Addons
+  const addonsSection = document.getElementById('modalAddonsSection');
+  const addonsList = document.getElementById('modalAddonsList');
+  addonsList.innerHTML = '';
+
+  if (addonGroups && addonGroups.length > 0) {
+    addonsSection.style.display = 'block';
+    addonGroups.forEach(grp => {
+      const grpHeader = document.createElement('div');
+      grpHeader.style.marginBottom = '0.5rem';
+      grpHeader.style.marginTop = '0.75rem';
+      grpHeader.innerHTML = `<strong style="font-size: 0.9rem;">${grp.group_name}:</strong>`;
+      addonsList.appendChild(grpHeader);
+
+      grp.addons.forEach(addon => {
+        const div = document.createElement('div');
+        div.style.marginBottom = '0.35rem';
+        div.innerHTML = `
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+            <input type="checkbox" name="addon_ids" value="${addon.id}" data-price="${addon.price}" onchange="updateModalItemPrice()">
+            <span>${addon.name} (+$${parseFloat(addon.price).toFixed(2)})</span>
+          </label>
+        `;
+        addonsList.appendChild(div);
+      });
+    });
+  } else {
+    addonsSection.style.display = 'none';
+  }
+
+  updateModalItemPrice();
+  openModal('dishCustomizeModal');
+}
+</script>
+{% endblock %}

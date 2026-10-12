@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Order Processing — {{ restaurant.name }} | Savorly{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+
+  <!-- Header & Status Filter Pills -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--space-xl); flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <a href="{% url 'restaurant_portal_dashboard' %}" class="btn btn-outline btn-sm" style="margin-bottom: 0.5rem;">&larr; Kitchen Hub</a>
+      <h1 style="font-size: 2.25rem;">Live Order Management</h1>
+      <p>Process incoming tickets, confirm cooking, and signal courier pickup.</p>
+    </div>
+
+    <!-- Status Filter Buttons -->
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <a href="{% url 'restaurant_portal_orders' %}?status=ACTIVE" class="badge" style="{% if selected_status == 'ACTIVE' %}background: var(--action-primary); color: var(--text-inverse);{% else %}background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);{% endif %} padding: 0.4rem 0.8rem;">
+        Active Orders
+      </a>
+      <a href="{% url 'restaurant_portal_orders' %}?status=PLACED" class="badge" style="{% if selected_status == 'PLACED' %}background: var(--action-primary); color: var(--text-inverse);{% else %}background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);{% endif %} padding: 0.4rem 0.8rem;">
+        Placed Tickets
+      </a>
+      <a href="{% url 'restaurant_portal_orders' %}?status=PREPARING" class="badge" style="{% if selected_status == 'PREPARING' %}background: var(--action-primary); color: var(--text-inverse);{% else %}background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);{% endif %} padding: 0.4rem 0.8rem;">
+        In Kitchen
+      </a>
+      <a href="{% url 'restaurant_portal_orders' %}?status=READY_FOR_PICKUP" class="badge" style="{% if selected_status == 'READY_FOR_PICKUP' %}background: var(--action-primary); color: var(--text-inverse);{% else %}background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);{% endif %} padding: 0.4rem 0.8rem;">
+        Ready for Courier
+      </a>
+      <a href="{% url 'restaurant_portal_orders' %}?status=ALL" class="badge" style="{% if selected_status == 'ALL' %}background: var(--action-primary); color: var(--text-inverse);{% else %}background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);{% endif %} padding: 0.4rem 0.8rem;">
+        All Historical
+      </a>
+    </div>
+  </div>
+
+  <!-- Orders Stream -->
+  {% if orders %}
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      {% for order in orders %}
+        <div class="card" style="background-color: var(--bg-card); border-left: 4px solid {% if order.status == 'PLACED' %}var(--status-warning){% elif order.status == 'DELIVERED' %}var(--status-success){% else %}var(--action-primary){% endif %};">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <h3 style="font-size: 1.25rem;">#{{ order.order_number }}</h3>
+                <span class="badge badge-primary">{{ order.get_status_display }}</span>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">{{ order.created_at|date:"H:i" }} ({{ order.created_at|timesince }} ago)</span>
+              </div>
+              <div style="font-size: 0.9rem; margin-top: 2px;">
+                Customer: <strong>{{ order.recipient_name }}</strong> ({{ order.recipient_phone }})
+              </div>
+            </div>
+
+            <div style="text-align: right;">
+              <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">Total Ticket Value:</span>
+              <strong style="font-size: 1.2rem; color: var(--action-primary);">${{ order.final_total }}</strong>
+            </div>
+          </div>
+
+          <!-- Items Ordered Grid -->
+          <div style="margin-bottom: 1rem; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 1rem;">
+            <strong style="display: block; font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">Dishes to Cook:</strong>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+              {% for item in order.items.all %}
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem;">
+                  <div>
+                    <span style="font-weight: 700; color: var(--action-primary); margin-right: 6px;">{{ item.quantity }}x</span>
+                    <strong>{{ item.item_name_snapshot }}</strong>
+                    {% if item.variant_name_snapshot %}
+                      <span class="badge badge-primary" style="font-size: 0.7rem; margin-left: 4px;">{{ item.variant_name_snapshot }}</span>
+                    {% endif %}
+                    {% if item.addons.exists %}
+                      <div style="font-size: 0.8rem; color: var(--text-secondary); margin-left: 24px;">
+                        {% for ad in item.addons.all %}
+                          + {{ ad.addon_name_snapshot }}{% if not forloop.last %}, {% endif %}
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+                    {% if item.special_instructions %}
+                      <div style="font-size: 0.8rem; color: var(--status-warning); font-style: italic; margin-left: 24px;">
+                        Special Note: "{{ item.special_instructions }}"
+                      </div>
+                    {% endif %}
+                  </div>
+                  <span>${{ item.line_total_snapshot }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if order.customer_notes %}
+            <div style="margin-bottom: 1rem; padding: 0.65rem; background: var(--status-warning-bg); border-radius: var(--radius-sm); font-size: 0.85rem; color: var(--status-warning);">
+              <strong>Customer Instructions:</strong> {{ order.customer_notes }}
+            </div>
+          {% endif %}
+
+          <!-- Kitchen Action Bar -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
+            <div style="font-size: 0.85rem; color: var(--text-secondary);">
+              Drop-off: {{ order.delivery_street }}, {{ order.delivery_city }}
+            </div>
+
+            <div style="display: flex; gap: 0.5rem;">
+              {% if order.status == 'PLACED' %}
+                <form action="{% url 'restaurant_portal_transition_order' order.id %}" method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="new_status" value="CONFIRMED">
+                  <button type="submit" class="btn btn-primary btn-sm">Confirm &amp; Accept</button>
+                </form>
+
+                <form action="{% url 'restaurant_portal_transition_order' order.id %}" method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="new_status" value="REJECTED">
+                  <input type="hidden" name="notes" value="Sold out / Kitchen overloaded">
+                  <button type="submit" class="btn btn-outline btn-sm" style="color: var(--status-error);">Reject</button>
+                </form>
+
+              {% elif order.status == 'CONFIRMED' %}
+                <form action="{% url 'restaurant_portal_transition_order' order.id %}" method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="new_status" value="PREPARING">
+                  <button type="submit" class="btn btn-primary btn-sm">Start Preparation</button>
+                </form>
+
+              {% elif order.status == 'PREPARING' %}
+                <form action="{% url 'restaurant_portal_transition_order' order.id %}" method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="new_status" value="READY_FOR_PICKUP">
+                  <button type="submit" class="btn btn-primary btn-sm">Mark Ready for Courier</button>
+                </form>
+
+              {% elif order.status == 'READY_FOR_PICKUP' %}
+                <span class="badge badge-warning" style="padding: 0.4rem 0.8rem;">
+                  {% if order.delivery_assignment.partner %}
+                    Assigned to Courier {{ order.delivery_assignment.partner.username }}
+                  {% else %}
+                    Awaiting Courier Assignment
+                  {% endif %}
+                </span>
+              {% endif %}
+
+              <a href="{% url 'order_tracking' order.id %}" class="btn btn-secondary btn-sm">Customer View</a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="text-align: center; padding: var(--space-3xl) var(--space-xl);">
+      <div style="font-size: 3rem; margin-bottom: 1rem;">👨‍🍳</div>
+      <h3 style="margin-bottom: 0.5rem;">No orders matching current filter</h3>
+      <p style="margin-bottom: 1.5rem;">Tickets will automatically appear here as customers place orders.</p>
+      <a href="{% url 'restaurant_portal_orders' %}?status=ALL" class="btn btn-outline">View All Orders</a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

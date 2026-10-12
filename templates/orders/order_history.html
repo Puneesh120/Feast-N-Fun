@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Your Order History — Savorly{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+
+  <div style="margin-bottom: var(--space-xl);">
+    <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Your Orders</h1>
+    <p>Track live deliveries and easily reorder your favorite past meals.</p>
+  </div>
+
+  {% if orders %}
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+      {% for order in orders %}
+        <div class="card" style="background-color: var(--bg-card); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.35rem;">
+              <strong style="font-size: 1.15rem;">{{ order.restaurant.name }}</strong>
+              <span class="badge {% if order.status == 'DELIVERED' %}badge-veg{% elif order.status == 'CANCELLED' or order.status == 'REJECTED' %}badge-nonveg{% else %}badge-primary{% endif %}">
+                {{ order.get_status_display }}
+              </span>
+            </div>
+            <div style="font-size: 0.875rem; color: var(--text-secondary);">
+              Order #{{ order.order_number }} &bull; {{ order.created_at|date:"M d, Y @ H:i" }} &bull; ${{ order.final_total }}
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+              {% for itm in order.items.all %}
+                {{ itm.quantity }}x {{ itm.item_name_snapshot }}{% if not forloop.last %}, {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem;">
+            <a href="{% url 'order_tracking' order.id %}" class="btn btn-primary btn-sm">
+              Track Order &rarr;
+            </a>
+            <a href="{% url 'reorder' order.id %}" class="btn btn-secondary btn-sm">
+              Reorder
+            </a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="text-align: center; padding: var(--space-3xl) var(--space-xl);">
+      <div style="font-size: 3rem; margin-bottom: 1rem;">🍽️</div>
+      <h3 style="margin-bottom: 0.5rem;">No orders placed yet</h3>
+      <p style="margin-bottom: 1.5rem;">When you order from our culinary partners, your receipts and tracking will appear here.</p>
+      <a href="{% url 'restaurant_list' %}" class="btn btn-primary">Discover Restaurants</a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Savorly — Good food. Beautifully delivered.{% endblock %}</title>
+  <meta name="description" content="Savorly is a premium food discovery and ordering platform connecting conscious eaters with artisanal kitchens and local dining gems.">
+  
+  <link rel="stylesheet" href="{% static 'css/savorly.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <!-- Brand Logo -->
+      <a href="{% url 'landing' %}" class="brand-logo" aria-label="Savorly Homepage">
+        <span class="brand-symbol">✦</span>
+        <span>Savorly</span>
+      </a>
+
+      <!-- Main Navigation Links -->
+      <nav class="nav-links" aria-label="Main Navigation">
+        <a href="{% url 'restaurant_list' %}" class="nav-link">Explore Kitchens</a>
+        <a href="{% url 'restaurant_list' %}?filter=comfort-food-favorites" class="nav-link">Curated Collections</a>
+        <a href="{% url 'restaurant_list' %}?dietary=VEG" class="nav-link">Botanical &amp; Veg</a>
+      </nav>
+
+      <!-- User & Cart Controls -->
+      <div class="nav-actions">
+        <!-- Quick Cart Pill -->
+        <a href="{% url 'cart_view' %}" class="btn btn-secondary btn-sm" id="cartNavBtn" aria-label="View Shopping Cart">
+          <span>🛒 Cart</span>
+          {% if cart_item_count > 0 %}
+            <span class="badge badge-primary" style="margin-left: 4px;">{{ cart_item_count }}</span>
+          {% endif %}
+        </a>
+
+        {% if user.is_authenticated %}
+          <!-- Portal Shortcuts based on Role -->
+          {% if is_restaurant_staff %}
+            <a href="{% url 'restaurant_portal_dashboard' %}" class="btn btn-outline btn-sm">Kitchen Portal</a>
+          {% elif is_delivery_partner %}
+            <a href="{% url 'delivery_portal_dashboard' %}" class="btn btn-outline btn-sm">Courier Portal</a>
+          {% elif is_platform_admin %}
+            <a href="{% url 'admin_portal_dashboard' %}" class="btn btn-outline btn-sm">Ops Hub</a>
+          {% endif %}
+
+          <div style="display: inline-flex; align-items: center; gap: 8px;">
+            <a href="{% url 'customer_profile' %}" class="btn btn-outline btn-sm" title="Account Profile">
+              <span>👤 {{ user.first_name|default:user.username }}</span>
+            </a>
+            <a href="{% url 'logout' %}" class="btn btn-secondary btn-sm" title="Sign Out">Sign Out</a>
+          </div>
+        {% else %}
+          <a href="{% url 'login' %}" class="btn btn-outline btn-sm">Sign In</a>
+          <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Join Savorly</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- Flash Messages Container -->
+  {% if messages %}
+    <div class="container" style="margin-top: 1.25rem;">
+      {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}error{% elif message.tags == 'warning' %}warning{% else %}success{% endif %} alert-dismissible" role="alert">
+          <div>{{ message }}</div>
+          <button type="button" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: inherit;" onclick="this.parentElement.remove()" aria-label="Close alert">&times;</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Main Content Block -->
+  <main style="flex: 1;">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Editorial Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand-logo" style="margin-bottom: 0.75rem;">
+            <span class="brand-symbol">✦</span>
+            <span>Savorly</span>
+          </div>
+          <p style="font-size: 0.95rem; margin-bottom: 1.25rem;">
+            Good food. Beautifully delivered. Connecting discerning diners with artisanal kitchens and neighborhood culinary artisans.
+          </p>
+          <div style="font-size: 0.8rem; color: var(--text-muted);">
+            &copy; 2026 Savorly Technologies, Inc. All rights reserved.
+          </div>
+        </div>
+
+        <div>
+          <h4 style="margin-bottom: 1rem;">Discover</h4>
+          <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem;">
+            <li><a href="{% url 'restaurant_list' %}">Featured Kitchens</a></li>
+            <li><a href="{% url 'restaurant_list' %}?dietary=VEG">Botanical &amp; Plant-Based</a></li>
+            <li><a href="{% url 'restaurant_list' %}?sort=rating">Top Rated Dining</a></li>
+            <li><a href="{% url 'restaurant_list' %}?sort=prep_time">Under 30 Minutes</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 style="margin-bottom: 1rem;">Partnerships</h4>
+          <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem;">
+            <li><a href="{% url 'restaurant_portal_dashboard' %}">Restaurant Partner Hub</a></li>
+            <li><a href="{% url 'delivery_portal_dashboard' %}">Courier Fleet Dashboard</a></li>
+            <li><a href="{% url 'admin_portal_dashboard' %}">Operational Administration</a></li>
+            <li><a href="/api/docs/">OpenAPI Documentation</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 style="margin-bottom: 1rem;">Demo Access</h4>
+          <p style="font-size: 0.85rem; margin-bottom: 0.5rem;">
+            <strong>Customer:</strong> customer_alice / customer123<br>
+            <strong>Restaurant:</strong> chef_marco / restaurant123<br>
+            <strong>Courier:</strong> courier_sam / courier123<br>
+            <strong>Admin:</strong> admin / admin123
+          </p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Designed with rich ivory, warm beige, and sage green tones.</span>
+        <span>Secure server-validated transactions</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/savorly.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

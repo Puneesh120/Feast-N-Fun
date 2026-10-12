@@ -1,0 +1,1149 @@
+openapi: 3.0.3
+info:
+  title: Savorly API
+  version: 1.0.0
+  description: Savorly Premium Food Delivery Platform RESTful APIs
+paths:
+  /api/v1/auth/login/:
+    post:
+      operationId: v1_auth_login_create
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          description: Token & User profile
+  /api/v1/auth/logout/:
+    post:
+      operationId: v1_auth_logout_create
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: Logged out
+  /api/v1/auth/me/:
+    get:
+      operationId: v1_auth_me_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/auth/register/:
+    post:
+      operationId: v1_auth_register_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/cart/:
+    get:
+      operationId: v1_cart_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+    post:
+      operationId: v1_cart_create
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+  /api/v1/cart/items/{id}/:
+    patch:
+      operationId: v1_cart_items_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+    delete:
+      operationId: v1_cart_items_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+  /api/v1/checkout/validate/:
+    post:
+      operationId: v1_checkout_validate_create
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: Cart financial breakdown
+  /api/v1/collections/:
+    get:
+      operationId: v1_collections_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFoodCollectionList'
+          description: ''
+  /api/v1/delivery/assignments/:
+    get:
+      operationId: v1_delivery_assignments_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeliveryAssignment'
+          description: ''
+  /api/v1/delivery/assignments/{id}/accept/:
+    post:
+      operationId: v1_delivery_assignments_accept_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryAssignment'
+          description: ''
+  /api/v1/delivery/assignments/{id}/complete/:
+    post:
+      operationId: v1_delivery_assignments_complete_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryAssignment'
+          description: ''
+  /api/v1/delivery/assignments/{id}/pickup/:
+    post:
+      operationId: v1_delivery_assignments_pickup_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryAssignment'
+          description: ''
+  /api/v1/orders/:
+    get:
+      operationId: v1_orders_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+          description: ''
+    post:
+      operationId: v1_orders_create
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/orders/{id}/:
+    get:
+      operationId: v1_orders_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/orders/{id}/cancel/:
+    post:
+      operationId: v1_orders_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurant-dashboard/orders/:
+    get:
+      operationId: v1_restaurant_dashboard_orders_list
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurant-dashboard/orders/{id}/status/:
+    post:
+      operationId: v1_restaurant_dashboard_orders_status_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/v1/restaurants/:
+    get:
+      operationId: v1_restaurants_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRestaurantListList'
+          description: ''
+  /api/v1/restaurants/{id}/:
+    get:
+      operationId: v1_restaurants_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantDetail'
+          description: ''
+  /api/v1/restaurants/{id}/menu/:
+    get:
+      operationId: v1_restaurants_menu_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MenuCategory'
+          description: ''
+components:
+  schemas:
+    Cart:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        restaurant:
+          type: integer
+          nullable: true
+        restaurant_name:
+          type: string
+          readOnly: true
+        applied_coupon_code:
+          type: string
+          maxLength: 50
+        total_items:
+          type: integer
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        delivery_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+        packaging_charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+        estimated_tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+          readOnly: true
+      required:
+      - delivery_fee
+      - estimated_tax
+      - id
+      - items
+      - packaging_charge
+      - restaurant_name
+      - subtotal
+      - total_items
+    CartItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        item:
+          type: integer
+        item_name:
+          type: string
+          readOnly: true
+        quantity:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        special_instructions:
+          type: string
+          maxLength: 255
+      required:
+      - id
+      - item
+      - item_name
+      - line_total
+      - unit_price
+    Cuisine:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 60
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 70
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        description:
+          type: string
+      required:
+      - id
+      - name
+    DeliveryAssignment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        order:
+          type: integer
+        order_number:
+          type: string
+          readOnly: true
+        restaurant_name:
+          type: string
+          readOnly: true
+        pickup_address:
+          type: string
+          readOnly: true
+        dropoff_address:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/DeliveryAssignmentStatusEnum'
+        partner_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        claimed_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - dropoff_address
+      - id
+      - order
+      - order_number
+      - pickup_address
+      - restaurant_name
+    DeliveryAssignmentStatusEnum:
+      enum:
+      - UNASSIGNED
+      - ACCEPTED
+      - ARRIVED_AT_KITCHEN
+      - PICKED_UP
+      - EN_ROUTE
+      - DELIVERED
+      - CANCELLED
+      type: string
+      description: |-
+        * `UNASSIGNED` - Waiting for Courier
+        * `ACCEPTED` - Courier Assigned & Heading to Kitchen
+        * `ARRIVED_AT_KITCHEN` - Arrived at Kitchen
+        * `PICKED_UP` - Order Picked Up
+        * `EN_ROUTE` - Out for Delivery to Customer
+        * `DELIVERED` - Delivered to Customer
+        * `CANCELLED` - Assignment Cancelled
+    DietaryTypeEnum:
+      enum:
+      - VEG
+      - NON_VEG
+      - VEGAN
+      - EGG
+      type: string
+      description: |-
+        * `VEG` - Vegetarian
+        * `NON_VEG` - Non-Vegetarian
+        * `VEGAN` - Vegan
+        * `EGG` - Eggitarian
+    FoodCollection:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 140
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        subtitle:
+          type: string
+          maxLength: 255
+        badge_label:
+          type: string
+          description: e.g. 'Curated', 'Quick', 'Top Rated'
+          maxLength: 50
+        restaurants:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestaurantList'
+          readOnly: true
+      required:
+      - id
+      - restaurants
+      - title
+    MenuCategory:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 120
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        description:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuItem'
+          readOnly: true
+      required:
+      - id
+      - items
+      - name
+    MenuItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 170
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        description:
+          type: string
+        base_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        preparation_time_minutes:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        dietary_type:
+          $ref: '#/components/schemas/DietaryTypeEnum'
+        is_vegetarian:
+          type: boolean
+          readOnly: true
+        is_available:
+          type: boolean
+        is_featured:
+          type: boolean
+        calories:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+      required:
+      - base_price
+      - description
+      - id
+      - is_vegetarian
+      - name
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        order_number:
+          type: string
+          maxLength: 32
+        restaurant:
+          type: integer
+        restaurant_name:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        status_display:
+          type: string
+          readOnly: true
+        recipient_name:
+          type: string
+          maxLength: 120
+        delivery_street:
+          type: string
+          maxLength: 255
+        delivery_city:
+          type: string
+          maxLength: 100
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        packaging_charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        delivery_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        tax_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        final_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+          readOnly: true
+      required:
+      - created_at
+      - delivery_city
+      - delivery_street
+      - final_total
+      - id
+      - items
+      - order_number
+      - recipient_name
+      - restaurant
+      - restaurant_name
+      - status_display
+      - subtotal
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        item_name_snapshot:
+          type: string
+          maxLength: 150
+        variant_name_snapshot:
+          type: string
+          maxLength: 80
+        unit_price_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        quantity:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        line_total_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        special_instructions:
+          type: string
+          maxLength: 255
+      required:
+      - id
+      - item_name_snapshot
+      - line_total_snapshot
+      - unit_price_snapshot
+    OrderStatusEnum:
+      enum:
+      - PLACED
+      - CONFIRMED
+      - PREPARING
+      - READY_FOR_PICKUP
+      - PICKED_UP
+      - OUT_FOR_DELIVERY
+      - DELIVERED
+      - CANCELLED
+      - REJECTED
+      type: string
+      description: |-
+        * `PLACED` - Order Placed
+        * `CONFIRMED` - Kitchen Confirmed
+        * `PREPARING` - In the Kitchen
+        * `READY_FOR_PICKUP` - Ready for Courier
+        * `PICKED_UP` - Picked Up
+        * `OUT_FOR_DELIVERY` - Out for Delivery
+        * `DELIVERED` - Delivered
+        * `CANCELLED` - Cancelled
+        * `REJECTED` - Rejected by Kitchen
+    PaginatedFoodCollectionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FoodCollection'
+    PaginatedRestaurantListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestaurantList'
+    PriceTierEnum:
+      enum:
+      - $
+      - $$
+      - $$$
+      - $$$$
+      type: string
+      description: |-
+        * `$` - $ (Budget-friendly)
+        * `$$` - $$ (Casual dining)
+        * `$$$` - $$$ (Fine casual)
+        * `$$$$` - $$$$ (Gourmet / High-end)
+    RegisterRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 6
+        first_name:
+          type: string
+          minLength: 1
+          default: ''
+        last_name:
+          type: string
+          minLength: 1
+          default: ''
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          default: CUSTOMER
+        phone_number:
+          type: string
+          minLength: 1
+          default: ''
+      required:
+      - email
+      - password
+      - username
+    RestaurantDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 170
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        tagline:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        price_tier:
+          $ref: '#/components/schemas/PriceTierEnum'
+        street_address:
+          type: string
+          maxLength: 255
+        city:
+          type: string
+          maxLength: 100
+        postal_code:
+          type: string
+          maxLength: 20
+        phone_number:
+          type: string
+          maxLength: 25
+        average_rating:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+        total_reviews:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        minimum_order_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        base_delivery_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        packaging_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        cuisines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cuisine'
+          readOnly: true
+        delivery_estimate:
+          type: string
+          readOnly: true
+        is_currently_open:
+          type: string
+          readOnly: true
+        menu_categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuCategory'
+          readOnly: true
+      required:
+      - cuisines
+      - delivery_estimate
+      - id
+      - is_currently_open
+      - menu_categories
+      - name
+      - postal_code
+      - street_address
+    RestaurantList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 170
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        tagline:
+          type: string
+          maxLength: 200
+        price_tier:
+          $ref: '#/components/schemas/PriceTierEnum'
+        average_rating:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+        total_reviews:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        minimum_order_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        base_delivery_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        cuisines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cuisine'
+          readOnly: true
+        delivery_estimate:
+          type: string
+          readOnly: true
+        is_currently_open:
+          type: string
+          readOnly: true
+      required:
+      - cuisines
+      - delivery_estimate
+      - id
+      - is_currently_open
+      - name
+    RoleEnum:
+      enum:
+      - CUSTOMER
+      - RESTAURANT_STAFF
+      - DELIVERY_PARTNER
+      - ADMIN
+      type: string
+      description: |-
+        * `CUSTOMER` - Customer
+        * `RESTAURANT_STAFF` - Restaurant Staff
+        * `DELIVERY_PARTNER` - Delivery Partner
+        * `ADMIN` - Platform Administrator
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          title: Email Address
+          maxLength: 254
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          description: |-
+            Primary platform role determining permissions and portal access.
+
+            * `CUSTOMER` - Customer
+            * `RESTAURANT_STAFF` - Restaurant Staff
+            * `DELIVERY_PARTNER` - Delivery Partner
+            * `ADMIN` - Platform Administrator
+        phone_number:
+          type: string
+          nullable: true
+          maxLength: 20
+      required:
+      - email
+      - id
+      - username
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"

@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Operations Hub — Platform Admin | Savorly{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+
+  <!-- Top Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xl); flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span class="badge badge-primary">Platform Operations</span>
+        <span class="badge badge-veg">System Healthy</span>
+      </div>
+      <h1 style="font-size: 2.25rem; margin-top: 0.35rem;">Savorly Command Center</h1>
+      <p style="font-size: 0.95rem;">Monitor ecosystem sales, restaurant partners, courier dispatching, and content moderation.</p>
+    </div>
+
+    <!-- Django Admin Shortcut -->
+    <a href="/admin/" target="_blank" class="btn btn-primary btn-sm">
+      Open Django Superuser Admin &rarr;
+    </a>
+  </div>
+
+  <!-- Platform Metric KPIs -->
+  <div class="grid-4" style="margin-bottom: var(--space-2xl);">
+    <div class="card" style="background-color: var(--bg-card); text-align: center;">
+      <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Gross Sales (GMV)</span>
+      <div style="font-size: 2.25rem; font-weight: 800; color: var(--action-primary); margin: 0.25rem 0;">
+        ${{ gmv }}
+      </div>
+      <span style="font-size: 0.8rem; color: var(--text-secondary);">Avg: ${{ avg_ticket|floatformat:2 }} / ticket</span>
+    </div>
+
+    <div class="card" style="background-color: var(--bg-card); text-align: center;">
+      <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Total Orders</span>
+      <div style="font-size: 2.25rem; font-weight: 800; color: var(--text-primary); margin: 0.25rem 0;">
+        {{ total_orders }}
+      </div>
+      <span style="font-size: 0.8rem; color: var(--text-secondary);">{{ completed_orders_count }} completed</span>
+    </div>
+
+    <div class="card" style="background-color: var(--bg-card); text-align: center;">
+      <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Active Kitchens</span>
+      <div style="font-size: 2.25rem; font-weight: 800; color: var(--text-primary); margin: 0.25rem 0;">
+        {{ active_restaurants }}
+      </div>
+      <span style="font-size: 0.8rem; color: var(--text-secondary);">Avg rating: ★ {{ platform_avg_rating }}</span>
+    </div>
+
+    <div class="card" style="background-color: var(--bg-card); text-align: center;">
+      <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Fleet Couriers</span>
+      <div style="font-size: 2.25rem; font-weight: 800; color: var(--text-primary); margin: 0.25rem 0;">
+        {{ active_couriers }}
+      </div>
+      <span style="font-size: 0.8rem; color: var(--text-secondary);">Approved partners</span>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: var(--space-xl); align-items: start;">
+    
+    <!-- Left: Platform-Wide Orders Stream -->
+    <div class="card" style="background-color: var(--bg-card);">
+      <h3 style="font-size: 1.25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        Recent System Orders
+      </h3>
+
+      <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        {% for order in recent_orders %}
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-surface); font-size: 0.9rem;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <strong>#{{ order.order_number }}</strong>
+                <span class="badge badge-primary" style="font-size: 0.7rem;">{{ order.get_status_display }}</span>
+              </div>
+              <span style="color: var(--text-secondary); font-size: 0.8rem;">
+                {{ order.restaurant.name }} &bull; Customer: {{ order.recipient_name }} &bull; {{ order.created_at|date:"M d, H:i" }}
+              </span>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <strong style="color: var(--action-primary);">${{ order.final_total }}</strong>
+              <a href="{% url 'order_tracking' order.id %}" class="btn btn-outline btn-sm" style="font-size: 0.75rem; padding: 0.2rem 0.5rem;">
+                Inspect &rarr;
+              </a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Right: Content Moderation & Coupons -->
+    <div style="display: flex; flex-direction: column; gap: var(--space-xl);">
+      
+      <!-- Review Moderation Queue -->
+      <div class="card" style="background-color: var(--bg-card);">
+        <h3 style="font-size: 1.2rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          Verified Review Moderation
+        </h3>
+
+        {% if recent_reviews %}
+          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            {% for rev in recent_reviews %}
+              <div style="padding: 0.75rem; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-surface);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                  <strong style="font-size: 0.85rem;">{{ rev.customer.username }} on {{ rev.restaurant.name }}</strong>
+                  <span class="badge badge-primary">★ {{ rev.rating }}</span>
+                </div>
+                <p style="font-size: 0.8rem; margin-bottom: 0.5rem; color: var(--text-secondary);">
+                  "{{ rev.comment|truncatewords:15 }}"
+                </p>
+
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span class="badge {% if rev.moderation_status == 'APPROVED' %}badge-veg{% else %}badge-warning{% endif %}" style="font-size: 0.65rem;">
+                    {{ rev.get_moderation_status_display }}
+                  </span>
+
+                  <div style="display: flex; gap: 0.25rem;">
+                    <form action="{% url 'admin_moderate_review' rev.id %}" method="POST" style="display: inline;">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="APPROVE">
+                      <button type="submit" class="btn btn-primary btn-sm" style="padding: 0.15rem 0.4rem; font-size: 0.7rem;">Approve</button>
+                    </form>
+                    <form action="{% url 'admin_moderate_review' rev.id %}" method="POST" style="display: inline;">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="REJECT">
+                      <button type="submit" class="btn btn-outline btn-sm" style="padding: 0.15rem 0.4rem; font-size: 0.7rem; color: var(--status-error);">Reject</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="font-size: 0.85rem; color: var(--text-muted);">No reviews needing moderation.</p>
+        {% endif %}
+      </div>
+
+      <!-- Active Coupons -->
+      <div class="card" style="background-color: var(--bg-card);">
+        <h3 style="font-size: 1.2rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          Platform Coupons
+        </h3>
+
+        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+          {% for coupon in active_coupons %}
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-light);">
+              <div>
+                <strong style="color: var(--action-primary);">🏷 {{ coupon.code }}</strong>
+                <span style="color: var(--text-secondary); display: block; font-size: 0.75rem;">{{ coupon.title }}</span>
+              </div>
+              <span style="font-size: 0.75rem; color: var(--text-muted);">
+                {{ coupon.current_uses }}/{{ coupon.max_uses }} used
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+{% endblock %}

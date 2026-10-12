@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Track Order #{{ order.order_number }} — Savorly{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+
+  <!-- Header Banner -->
+  <div class="card" style="margin-bottom: var(--space-2xl); background-color: var(--bg-card);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem;">
+          <span class="badge {% if order.status == 'DELIVERED' %}badge-veg{% elif order.status == 'CANCELLED' or order.status == 'REJECTED' %}badge-nonveg{% else %}badge-primary{% endif %}">
+            {{ order.get_status_display }}
+          </span>
+          <span style="font-size: 0.85rem; color: var(--text-muted);">Placed on {{ order.created_at|date:"M d, Y @ H:i" }}</span>
+        </div>
+        <h1 style="font-size: 2.25rem; margin-bottom: 0.25rem;">Order #{{ order.order_number }}</h1>
+        <p style="font-size: 1.05rem;">From <strong>{{ order.restaurant.name }}</strong></p>
+      </div>
+
+      <!-- Estimated Arrival Time -->
+      <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; text-align: right;">
+        <span style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">
+          {% if order.status == 'DELIVERED' %}Delivered At{% else %}Estimated Arrival{% endif %}
+        </span>
+        <span style="font-size: 1.35rem; font-weight: 800; color: var(--action-primary);">
+          {% if order.actual_delivery_time %}
+            {{ order.actual_delivery_time|date:"H:i" }}
+          {% elif order.estimated_delivery_time %}
+            {{ order.estimated_delivery_time|date:"H:i" }}
+          {% else %}
+            ~30 mins
+          {% endif %}
+        </span>
+      </div>
+    </div>
+
+    <!-- Step Progression Tracker (if not cancelled/rejected) -->
+    {% if order.status != 'CANCELLED' and order.status != 'REJECTED' %}
+      <div style="padding: 1.5rem 0; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);">
+        <div style="display: flex; justify-content: space-between; position: relative;">
+          {% for code, label, desc in stages %}
+            <div style="flex: 1; text-align: center; position: relative; z-index: 2;">
+              <div style="width: 36px; height: 36px; margin: 0 auto 8px auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; {% if forloop.counter <= current_weight %}background-color: var(--action-primary); color: var(--text-inverse);{% else %}background-color: var(--bg-secondary); color: var(--text-muted); border: 1px solid var(--border-color);{% endif %}">
+                {% if forloop.counter <= current_weight %}✓{% else %}{{ forloop.counter }}{% endif %}
+              </div>
+              <span style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-primary);">{{ label }}</span>
+              <span style="display: block; font-size: 0.75rem; color: var(--text-muted); max-width: 130px; margin: 0 auto;">{{ desc }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <div class="alert alert-error" style="margin-top: 1rem;">
+        <strong>Order Status: {{ order.get_status_display }}</strong>
+        {% if order.cancellation_reason %}<p style="margin-top: 0.25rem;">Reason: {{ order.cancellation_reason }}</p>{% endif %}
+      </div>
+    {% endif %}
+
+    <!-- Real-time Polling Notice -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; font-size: 0.85rem; color: var(--text-muted);">
+      <span id="livePulseIndicator">🟢 Live updates active &bull; auto-refreshing</span>
+      {% if can_cancel %}
+        <form action="{% url 'cancel_order' order.id %}" method="POST" onsubmit="return confirm('Are you sure you want to cancel this order?');">
+          {% csrf_token %}
+          <input type="hidden" name="cancellation_reason" value="Customer requested cancellation before kitchen prep">
+          <button type="submit" class="btn btn-outline btn-sm" style="color: var(--status-error); border-color: var(--border-color);">
+            Cancel Order
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Order Details Grid -->
+  <div style="display: grid; grid-template-columns: 1fr 380px; gap: var(--space-2xl); align-items: start;">
+    
+    <!-- Left Column: Receipt Breakdown & Courier Details -->
+    <div>
+      <!-- Itemized Receipt -->
+      <div class="card" style="margin-bottom: var(--space-lg); background-color: var(--bg-card);">
+        <h3 style="font-size: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          Ordered Dishes
+        </h3>
+
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          {% for item in order.items.all %}
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-light);">
+              <div>
+                <strong style="font-size: 1rem;">{{ item.quantity }}x {{ item.item_name_snapshot }}</strong>
+                {% if item.variant_name_snapshot %}
+                  <span class="badge badge-primary" style="font-size: 0.7rem; margin-left: 6px;">{{ item.variant_name_snapshot }}</span>
+                {% endif %}
+                {% if item.addons.exists %}
+                  <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
+                    {% for add in item.addons.all %}
+                      + {{ add.addon_name_snapshot }} (${{ add.price_snapshot }}){% if not forloop.last %}, {% endif %}
+                    {% endfor %}
+                  </div>
+                {% endif %}
+                {% if item.special_instructions %}
+                  <div style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;">
+                    "{{ item.special_instructions }}"
+                  </div>
+                {% endif %}
+              </div>
+              <span style="font-weight: 700;">${{ item.line_total_snapshot }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Delivery Partner Card (if assigned) -->
+      {% if order.delivery_assignment and order.delivery_assignment.partner %}
+        <div class="card" style="margin-bottom: var(--space-lg); background-color: var(--bg-card);">
+          <h3 style="font-size: 1.2rem; margin-bottom: 0.75rem;">Your Courier Partner</h3>
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+              <strong style="font-size: 1.05rem;">{{ order.delivery_assignment.partner.get_full_name|default:order.delivery_assignment.partner.username }}</strong>
+              <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px;">
+                🛵 {{ order.delivery_assignment.partner.delivery_profile.get_vehicle_type_display|default:"Scooter" }} &bull; Rating: ★ {{ order.delivery_assignment.partner.delivery_profile.rating|default:"4.9" }}
+              </div>
+              <span style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-top: 4px;">Contact: {{ order.delivery_assignment.partner.phone_number|default:"Masked for Privacy" }}</span>
+            </div>
+            <span class="badge badge-primary">{{ order.delivery_assignment.get_status_display }}</span>
+          </div>
+        </div>
+      {% endif %}
+
+      <!-- Review Form (if order delivered) -->
+      {% if order.status == 'DELIVERED' %}
+        <div class="card" style="background-color: var(--bg-card);">
+          <h3 style="font-size: 1.2rem; margin-bottom: 0.75rem;">Rate Your Culinary Experience</h3>
+          {% if existing_review %}
+            <div class="alert alert-success">
+              You rated this meal <strong>★ {{ existing_review.rating }} Stars</strong>: "{{ existing_review.comment }}"
+            </div>
+          {% else %}
+            <form action="{% url 'submit_review' order.id %}" method="POST">
+              {% csrf_token %}
+              <div class="form-group">
+                <label class="form-label" for="ratingSelect">Overall Rating</label>
+                <select name="rating" id="ratingSelect" class="form-select" style="max-width: 200px;">
+                  <option value="5">★★★★★ Exceptional (5 Stars)</option>
+                  <option value="4">★★★★☆ Very Good (4 Stars)</option>
+                  <option value="3">★★★☆☆ Average (3 Stars)</option>
+                  <option value="2">★★☆☆☆ Fair (2 Stars)</option>
+                  <option value="1">★☆☆☆☆ Poor (1 Star)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="reviewTitle">Review Headline</label>
+                <input type="text" name="title" id="reviewTitle" placeholder="e.g. Perfectly cooked handmade pasta!" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="reviewComment">Your Feedback</label>
+                <textarea name="comment" id="reviewComment" class="form-control" rows="3" placeholder="Tell other diners about food freshness, taste, and packaging..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary">
+                Submit Verified Review
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Right Column: Delivery Address & Settlement Details -->
+    <div>
+      <div class="card" style="background-color: var(--bg-card); position: sticky; top: 90px;">
+        <h3 style="font-size: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          Delivery &amp; Payment
+        </h3>
+
+        <div style="margin-bottom: 1.25rem;">
+          <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; display: block;">Recipient &amp; Drop-off</span>
+          <strong style="display: block; font-size: 0.95rem; margin-top: 2px;">{{ order.recipient_name }}</strong>
+          <p style="font-size: 0.875rem; margin-top: 2px;">
+            {{ order.delivery_street }}{% if order.delivery_landmark %}, Near {{ order.delivery_landmark }}{% endif %}<br>
+            {{ order.delivery_city }} - {{ order.delivery_postal_code }}
+          </p>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Phone: {{ order.recipient_phone }}</span>
+          {% if order.delivery_instructions %}
+            <div style="font-size: 0.8rem; color: var(--action-primary); margin-top: 4px; font-style: italic;">
+              Instructions: {{ order.delivery_instructions }}
+            </div>
+          {% endif %}
+        </div>
+
+        <div style="margin-bottom: 1.25rem; border-top: 1px solid var(--border-light); padding-top: 1rem;">
+          <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; display: block;">Settlement Status</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+            <span>{{ order.payment.get_payment_method_display|default:"Mock Online Payment" }}</span>
+            <span class="badge {% if order.payment.status == 'COMPLETED' %}badge-veg{% else %}badge-warning{% endif %}">
+              {{ order.payment.get_status_display|default:"Settled" }}
+            </span>
+          </div>
+        </div>
+
+        <div style="border-top: 1px solid var(--border-color); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem;">
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-secondary);">Subtotal</span>
+            <span>${{ order.subtotal }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-secondary);">Packaging</span>
+            <span>${{ order.packaging_charge }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-secondary);">Delivery</span>
+            <span>{% if order.delivery_fee == 0 %}FREE{% else %}${{ order.delivery_fee }}{% endif %}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-secondary);">Tax</span>
+            <span>${{ order.tax_amount }}</span>
+          </div>
+          {% if order.discount_amount > 0 %}
+            <div style="display: flex; justify-content: space-between; color: var(--status-success); font-weight: 600;">
+              <span>Discount</span>
+              <span>-${{ order.discount_amount }}</span>
+            </div>
+          {% endif %}
+          <div style="border-top: 2px solid var(--border-color); padding-top: 0.75rem; display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 800; color: var(--text-primary);">
+            <span>Total Paid</span>
+            <span style="color: var(--action-primary);">${{ order.final_total }}</span>
+          </div>
+        </div>
+
+        <div style="margin-top: 1.25rem;">
+          <a href="{% url 'restaurant_detail' order.restaurant.slug %}" class="btn btn-secondary btn-sm" style="width: 100%;">
+            View Restaurant Menu
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Live Status Polling
+const currentStatus = "{{ order.status }}";
+if (currentStatus !== 'DELIVERED' && currentStatus !== 'CANCELLED' && currentStatus !== 'REJECTED') {
+  setInterval(() => {
+    fetch("{% url 'api_order_status' order.id %}")
+      .then(res => res.json())
+      .then(data => {
+        if (data.status !== currentStatus) {
+          // Status has updated! Reload page to show new progression bar and courier info
+          window.location.reload();
+        }
+      })
+      .catch(err => console.log('Polling status...', err));
+  }, 6000);
+}
+</script>
+{% endblock %}

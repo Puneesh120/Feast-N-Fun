@@ -1,0 +1,110 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.db.models import Sum
+
+from delivery.models import DeliveryAssignment
+from delivery.services import DeliveryService
+from accounts.models import DeliveryPartnerProfile
+
+
+@login_required
+def delivery_portal_dashboard(request):
+    if not request.user.is_delivery_partner() and not request.user.is_admin_role():
+        messages.error(request, "Access restricted to Savorly delivery partners.")
+        return redirect('landing')
+
+    profile, _ = DeliveryPartnerProfile.objects.get_or_create(user=request.user)
+
+    # Active assignment currently assigned to this courier
+    active_assignment = DeliveryAssignment.objects.filter(
+        partner=request.user,
+        status__in=[
+            DeliveryAssignment.Status.ACCEPTED,
+            DeliveryAssignment.Status.ARRIVED_AT_KITCHEN,
+            DeliveryAssignment.Status.PICKED_UP,
+            DeliveryAssignment.Status.EN_ROUTE
+        ]
+    ).select_related('order__restaurant', 'order__customer').first()
+
+    # Pool of unassigned deliveries
+    available_assignments = DeliveryAssignment.objects.filter(
+        status=DeliveryAssignment.Status.UNASSIGNED,
+        partner__isnull=True
+    ).select_related('order__restaurant', 'order__customer').order_by('-created_at')
+
+    # Completed runs
+    completed_runs = DeliveryAssignment.objects.filter(
+        partner=request.user,
+        status=DeliveryAssignment.Status.DELIVERED
+    ).select_related('order')
+
+    total_earnings = completed_runs.aggregate(Sum('partner_fee'))['partner_fee__sum'] or 0
+
+    context = {
+        'profile': profile,
+        'active_assignment': active_assignment,
+        'available_assignments': available_assignments,
+        'completed_count': completed_runs.count(),
+        'total_earnings': total_earnings,
+    }
+    return render(request, 'delivery_portal/dashboard.html', context)
+
+
+@login_required
+def toggle_delivery_availability(request):
+    if request.method == 'POST':
+        profile = getattr(request.user, 'delivery_profile', None)
+        if profile:
+            profile.is_available = not profile.is_available
+            profile.save(update_fields=['is_available', 'updated_at'])
+            state = "Online & On Duty" if profile.is_available else "Offline"
+            messages.info(request, f"Your courier status is now {state}.")
+    return redirect('delivery_portal_dashboard')
+
+
+@login_required
+def claim_delivery_view(request, assignment_id):
+    if request.method != 'POST':
+        return redirect('delivery_portal_dashboard')
+
+    try:
+        assignment = DeliveryService.claim_assignment(assignment_id, request.user)
+        messages.success(request, f"Successfully claimed delivery for Order #{assignment.order.order_number}!")
+    except ValidationError as err:
+        messages.error(request, str(err))
+
+    return redirect('delivery_portal_dashboard')
+
+
+@login_required
+def confirm_pickup_view(request, assignment_id):
+    if request.method != 'POST':
+        return redirect('delivery_portal_dashboard')
+
+    assignment = get_object_or_404(DeliveryAssignment, id=assignment_id)
+    try:
+        DeliveryService.confirm_pickup(assignment, request.user)
+        messages.success(request, f"Picked up #{assignment.order.order_number}! Now out for delivery to customer.")
+    except ValidationError as err:
+        messages.error(request, str(err))
+
+    return redirect('delivery_portal_dashboard')
+
+
+@login_required
+def confirm_delivery_view(request, assignment_id):
+    if request.method != 'POST':
+        return redirect('delivery_portal_dashboard')
+
+    assignment = get_object_or_404(DeliveryAssignment, id=assignment_id)
+    notes = request.POST.get('delivery_notes', 'Handed directly to customer').strip()
+
+    try:
+        DeliveryService.confirm_delivery(assignment, request.user, notes=notes)
+        messages.success(request, f"Order #{assignment.order.order_number} marked DELIVERED! Payment of ${assignment.partner_fee} credited.")
+    except ValidationError as err:
+        messages.error(request, str(err))
+
+    return redirect('delivery_portal_dashboard')

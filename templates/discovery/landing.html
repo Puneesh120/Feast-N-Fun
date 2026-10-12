@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Savorly — Find Something Worth Savoring{% endblock %}
+
+{% block content %}
+<!-- Editorial Hero Section -->
+<section class="hero-section">
+  <div class="container hero-grid">
+    <div>
+      <div class="badge badge-primary" style="margin-bottom: 1rem; letter-spacing: 0.08em;">
+        ★ CURATED CULINARY EXPERIENCES
+      </div>
+      <h1 class="hero-title editorial-title">
+        Find something worth savoring.
+      </h1>
+      <p class="hero-subtitle">
+        Elevated food delivery from passionate neighborhood kitchens, organic bakers, and Michelin-trained chefs. Thoughtfully prepared and beautifully delivered to your table.
+      </p>
+
+      <!-- Live Search Bar -->
+      <form action="{% url 'restaurant_list' %}" method="GET" class="hero-search-bar" role="search">
+        <span style="font-size: 1.25rem; color: var(--text-secondary); margin-right: 8px;">🔍</span>
+        <input 
+          type="text" 
+          name="q" 
+          placeholder="Search for handmade pasta, ramen, artisan bakeries..." 
+          class="hero-search-input"
+          aria-label="Search restaurants and dishes"
+          required
+        >
+        <button type="submit" class="btn btn-primary">
+          Explore Kitchens
+        </button>
+      </form>
+
+      <!-- Quick Mood Tags -->
+      <div style="display: flex; align-items: center; gap: 8px; margin-top: 1.25rem; flex-wrap: wrap;">
+        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Curated Moods:</span>
+        <a href="{% url 'restaurant_list' %}?collection=comfort-food-favorites" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Comfort Favorites</a>
+        <a href="{% url 'restaurant_list' %}?collection=under-30-minutes" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Under 30 Mins</a>
+        <a href="{% url 'restaurant_list' %}?dietary=VEGAN" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Organic &amp; Vegan</a>
+      </div>
+    </div>
+
+    <!-- Editorial Visual Graphic -->
+    <div style="position: relative;">
+      <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow-md);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+          <span style="font-family: var(--font-heading); font-weight: 700; font-size: 1.1rem;">Today's Chef Selection</span>
+          <span class="badge badge-primary">Piedmontese Truffle</span>
+        </div>
+        <div style="font-size: 1.45rem; font-family: var(--font-editorial); margin-bottom: 0.5rem; color: var(--text-primary);">
+          Tajarin al Tartufo Nero
+        </div>
+        <p style="font-size: 0.9rem; margin-bottom: 1.25rem;">
+          40-egg-yolk thin tagliolini pasta tossed in mountain cultured butter and shaved Norcia black truffles.
+        </p>
+        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+          <div>
+            <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">The Truffle Table</span>
+            <span style="font-weight: 700; font-size: 1.15rem; color: var(--action-primary);">$24.50</span>
+          </div>
+          <a href="{% url 'restaurant_detail' 'the-truffle-table' %}" class="btn btn-secondary btn-sm">Order Dish &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Curated Food Collections -->
+<section style="padding: var(--space-3xl) 0 var(--space-2xl) 0;">
+  <div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--space-xl);">
+      <div>
+        <span class="badge badge-primary" style="margin-bottom: 0.5rem;">CURATED COLLECTIONS</span>
+        <h2 style="font-size: 2rem;">Made for your mood.</h2>
+        <p>Hand-picked selections tailored for moments of celebration, comfort, and vitality.</p>
+      </div>
+      <a href="{% url 'restaurant_list' %}" class="btn btn-outline btn-sm">All Kitchens &rarr;</a>
+    </div>
+
+    <div class="grid-3">
+      {% for collection in collections %}
+        <a href="{% url 'restaurant_list' %}?collection={{ collection.slug }}" style="text-decoration: none; color: inherit;">
+          <div class="card card-clickable" style="height: 100%; display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+              <span class="badge badge-primary">{{ collection.badge_label|default:"Curated" }}</span>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">{{ collection.restaurants.count }} Kitchens</span>
+            </div>
+            <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem;">{{ collection.title }}</h3>
+            <p style="font-size: 0.9rem; margin-bottom: 1.25rem; flex: 1;">{{ collection.subtitle }}</p>
+            <div style="font-size: 0.85rem; font-weight: 600; color: var(--action-primary);">
+              Explore Collection &rarr;
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Featured Restaurants Grid -->
+<section style="padding: var(--space-2xl) 0 var(--space-3xl) 0; background-color: var(--bg-secondary);">
+  <div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--space-xl);">
+      <div>
+        <span class="badge badge-primary" style="margin-bottom: 0.5rem;">SIGNATURE DINING</span>
+        <h2 style="font-size: 2rem;">Featured Restaurants</h2>
+        <p>Acclaimed culinary destinations partnering exclusively with Savorly.</p>
+      </div>
+      <a href="{% url 'restaurant_list' %}" class="btn btn-secondary btn-sm">View Complete List &rarr;</a>
+    </div>
+
+    <div class="grid-3">
+      {% for restaurant in featured_restaurants %}
+        <div class="restaurant-card">
+          <div class="restaurant-img-wrap">
+            <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #FAF6EF 0%, #E9DECD 100%); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: var(--action-primary);">
+              🍽️
+            </div>
+            <div class="restaurant-badge-time">
+              ⏱ {{ restaurant.delivery_estimate_display }}
+            </div>
+          </div>
+          <div class="restaurant-content">
+            <div class="restaurant-header">
+              <h3 class="restaurant-name">{{ restaurant.name }}</h3>
+              <span class="restaurant-rating">★ {{ restaurant.average_rating }}</span>
+            </div>
+            <div class="restaurant-meta">
+              {{ restaurant.price_tier }} &bull; 
+              {% for cuisine in restaurant.cuisines.all %}
+                {{ cuisine.name }}{% if not forloop.last %}, {% endif %}
+              {% endfor %}
+            </div>
+            <p style="font-size: 0.875rem; margin-bottom: 1rem; flex: 1;">
+              {{ restaurant.tagline }}
+            </p>
+            <div class="restaurant-footer">
+              <span>Min. ${{ restaurant.minimum_order_amount }}</span>
+              <a href="{% url 'restaurant_detail' restaurant.slug %}" class="btn btn-primary btn-sm">
+                View Menu &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Active Promotional Banner -->
+{% if active_promos %}
+<section style="padding: var(--space-2xl) 0;">
+  <div class="container">
+    <div style="background-color: var(--bg-card); border: 1px dashed var(--action-primary); border-radius: var(--radius-lg); padding: var(--space-xl); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <span class="badge badge-primary" style="margin-bottom: 0.4rem;">SAVORLY SPECIAL OFFERS</span>
+        <h3 style="font-size: 1.4rem;">Discover dining with exclusive culinary savings.</h3>
+        <p style="font-size: 0.95rem;">Use code <strong style="color: var(--action-primary); letter-spacing: 0.05em;">SAVOR20</strong> for 20% off on your discovery orders.</p>
+      </div>
+      <a href="{% url 'restaurant_list' %}" class="btn btn-primary">
+        Redeem Offer
+      </a>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

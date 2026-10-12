@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Explore Kitchens &amp; Restaurants — Savorly{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+  
+  <!-- Header & Search Summary -->
+  <div style="margin-bottom: var(--space-xl);">
+    <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Explore Kitchens</h1>
+    <p>Discover handcrafted dishes from our verified culinary partners.</p>
+  </div>
+
+  <!-- Filter Controls -->
+  <div class="card" style="margin-bottom: var(--space-xl); background-color: var(--bg-card);">
+    <form action="{% url 'restaurant_list' %}" method="GET" style="display: flex; flex-direction: column; gap: 1rem;">
+      
+      <!-- Top Row: Search & Sorting -->
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <div style="flex: 2; min-width: 260px;">
+          <input 
+            type="text" 
+            name="q" 
+            value="{{ selected_query }}" 
+            placeholder="Search by restaurant name, dish, or cuisine..." 
+            class="form-control"
+          >
+        </div>
+        <div style="flex: 1; min-width: 180px;">
+          <select name="sort" class="form-select" onchange="this.form.submit()">
+            <option value="relevance" {% if selected_sort == 'relevance' %}selected{% endif %}>Sort: Recommended</option>
+            <option value="rating" {% if selected_sort == 'rating' %}selected{% endif %}>Sort: Highest Rated</option>
+            <option value="prep_time" {% if selected_sort == 'prep_time' %}selected{% endif %}>Sort: Fastest Delivery</option>
+            <option value="reviews" {% if selected_sort == 'reviews' %}selected{% endif %}>Sort: Most Popular</option>
+          </select>
+        </div>
+        <div>
+          <button type="submit" class="btn btn-primary">Apply Filters</button>
+          {% if selected_query or selected_cuisine or selected_collection or selected_dietary or selected_price_tier %}
+            <a href="{% url 'restaurant_list' %}" class="btn btn-outline" style="margin-left: 0.5rem;">Reset</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Quick Filter Pills: Cuisines & Dietary -->
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
+        <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-right: 4px;">Cuisines:</span>
+        {% for cuisine in cuisines %}
+          <a href="{% url 'restaurant_list' %}?cuisine={{ cuisine.slug }}{% if selected_sort %}&sort={{ selected_sort }}{% endif %}" 
+             class="badge" 
+             style="{% if selected_cuisine == cuisine.slug %}background: var(--action-primary); color: var(--text-inverse);{% else %}background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-color);{% endif %}">
+            {{ cuisine.name }}
+          </a>
+        {% endfor %}
+
+        <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-left: 12px; margin-right: 4px;">Dietary:</span>
+        <a href="{% url 'restaurant_list' %}?dietary=VEG" class="badge badge-veg">🌿 Vegetarian Only</a>
+        <a href="{% url 'restaurant_list' %}?dietary=VEGAN" class="badge badge-vegan">🌱 100% Vegan</a>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- Results Count -->
+  <div style="margin-bottom: var(--space-lg); display: flex; justify-content: space-between; align-items: center;">
+    <span style="font-size: 0.95rem; font-weight: 600; color: var(--text-secondary);">
+      Showing {{ total_count }} kitchen{{ total_count|pluralize }}
+    </span>
+  </div>
+
+  <!-- Restaurant Cards Grid -->
+  {% if restaurants %}
+    <div class="grid-3">
+      {% for restaurant in restaurants %}
+        <div class="restaurant-card">
+          <div class="restaurant-img-wrap">
+            <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #FAF6EF 0%, #E9DECD 100%); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: var(--action-primary);">
+              🍽️
+            </div>
+            <div class="restaurant-badge-time">
+              ⏱ {{ restaurant.delivery_estimate_display }}
+            </div>
+          </div>
+          <div class="restaurant-content">
+            <div class="restaurant-header">
+              <h3 class="restaurant-name">{{ restaurant.name }}</h3>
+              <span class="restaurant-rating">★ {{ restaurant.average_rating }}</span>
+            </div>
+            <div class="restaurant-meta">
+              {{ restaurant.price_tier }} &bull; 
+              {% for cuisine in restaurant.cuisines.all %}
+                {{ cuisine.name }}{% if not forloop.last %}, {% endif %}
+              {% endfor %}
+            </div>
+            <p style="font-size: 0.875rem; margin-bottom: 1rem; flex: 1;">
+              {{ restaurant.tagline }}
+            </p>
+            <div class="restaurant-footer">
+              <span>Min. ${{ restaurant.minimum_order_amount }}</span>
+              <a href="{% url 'restaurant_detail' restaurant.slug %}" class="btn btn-primary btn-sm">
+                View Menu &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="text-align: center; padding: var(--space-3xl) var(--space-xl);">
+      <div style="font-size: 3rem; margin-bottom: 1rem;">🔍</div>
+      <h3 style="margin-bottom: 0.5rem;">No kitchens matched your criteria</h3>
+      <p style="margin-bottom: 1.5rem;">Try relaxing your search terms, changing cuisine tags, or resetting filters.</p>
+      <a href="{% url 'restaurant_list' %}" class="btn btn-primary">Reset All Filters</a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

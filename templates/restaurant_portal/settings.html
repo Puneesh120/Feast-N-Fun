@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Kitchen Settings — {{ restaurant.name }} | Savorly{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 680px; padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+
+  <div style="margin-bottom: var(--space-xl);">
+    <a href="{% url 'restaurant_portal_dashboard' %}" class="btn btn-outline btn-sm" style="margin-bottom: 0.5rem;">&larr; Kitchen Hub</a>
+    <h1 style="font-size: 2.25rem;">Kitchen Settings &amp; Rules</h1>
+    <p>Configure order acceptance thresholds, packaging fees, and delivery fees.</p>
+  </div>
+
+  <div class="card" style="background-color: var(--bg-card);">
+    <form action="{% url 'restaurant_portal_settings' %}" method="POST">
+      {% csrf_token %}
+
+      <div style="background: var(--bg-surface); padding: 1.25rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); margin-bottom: 1.5rem;">
+        <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
+          <div>
+            <strong style="font-size: 1.05rem; display: block;">Live Order Acceptance Switch</strong>
+            <span style="font-size: 0.85rem; color: var(--text-secondary);">When switched off, customers cannot place new orders for this kitchen.</span>
+          </div>
+          <input type="checkbox" name="is_accepting_orders" {% if restaurant.is_accepting_orders %}checked{% endif %} style="width: 20px; height: 20px; accent-color: var(--action-primary);">
+        </label>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label" for="minOrder">Minimum Order ($)</label>
+          <input type="number" step="0.50" name="minimum_order_amount" id="minOrder" value="{{ restaurant.minimum_order_amount }}" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="packFee">Packaging Fee ($)</label>
+          <input type="number" step="0.25" name="packaging_fee" id="packFee" value="{{ restaurant.packaging_fee }}" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="baseDeliv">Base Delivery Fee ($)</label>
+          <input type="number" step="0.25" name="base_delivery_fee" id="baseDeliv" value="{{ restaurant.base_delivery_fee }}" class="form-control" required>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">
+        Update Kitchen Rules
+      </button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

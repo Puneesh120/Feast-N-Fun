@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Your Shopping Cart — Savorly{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+
+  <div style="margin-bottom: var(--space-xl);">
+    <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Your Cart</h1>
+    {% if cart.restaurant %}
+      <p>Ordering from <strong style="color: var(--text-primary);">{{ cart.restaurant.name }}</strong></p>
+    {% endif %}
+  </div>
+
+  {% if cart.items.exists %}
+    <div style="display: grid; grid-template-columns: 1fr 380px; gap: var(--space-2xl); align-items: start;">
+      
+      <!-- Left Column: Items List -->
+      <div>
+        <div class="card" style="margin-bottom: var(--space-lg); background-color: var(--bg-card);">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1rem;">
+            <h3 style="font-size: 1.15rem;">Selected Dishes ({{ cart.total_items }})</h3>
+            <form action="{% url 'clear_cart' %}" method="POST" onsubmit="return confirm('Are you sure you want to clear your cart?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline btn-sm" style="color: var(--status-error); border-color: var(--border-color);">
+                Clear Cart
+              </button>
+            </form>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 1rem;">
+            {% for item in cart.items.all %}
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid var(--border-light);">
+                <div style="flex: 1;">
+                  <h4 style="font-size: 1.05rem; margin-bottom: 0.2rem;">{{ item.item.name }}</h4>
+                  {% if item.variant %}
+                    <span class="badge badge-primary" style="font-size: 0.7rem; margin-bottom: 0.25rem;">{{ item.variant.name }}</span>
+                  {% endif %}
+                  {% if item.selected_addons.exists %}
+                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
+                      {% for add_rel in item.selected_addons.all %}
+                        + {{ add_rel.addon.name }} (${{ add_rel.addon.price }}){% if not forloop.last %}, {% endif %}
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                  {% if item.special_instructions %}
+                    <div style="font-size: 0.8rem; color: var(--text-muted); font-style: italic; margin-top: 3px;">
+                      Note: "{{ item.special_instructions }}"
+                    </div>
+                  {% endif %}
+                  <div style="margin-top: 0.5rem; font-weight: 700; color: var(--action-primary);">
+                    ${{ item.line_total }} <span style="font-size: 0.8rem; font-weight: 400; color: var(--text-muted);">(${{ item.unit_price }} each)</span>
+                  </div>
+                </div>
+
+                <!-- Quantity Controls -->
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <form action="{% url 'update_cart_item' item.id %}" method="POST" style="display: inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="decrease">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.2rem 0.6rem;">-</button>
+                  </form>
+
+                  <span style="font-weight: 700; min-width: 24px; text-align: center;">{{ item.quantity }}</span>
+
+                  <form action="{% url 'update_cart_item' item.id %}" method="POST" style="display: inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="increase">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.2rem 0.6rem;">+</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Coupon Application Section -->
+        <div class="card" style="background-color: var(--bg-card);">
+          <h4 style="font-size: 1rem; margin-bottom: 0.75rem;">Promotions &amp; Vouchers</h4>
+          {% if cart.applied_coupon_code %}
+            <div style="display: flex; justify-content: space-between; align-items: center; background: var(--action-light); padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--action-primary);">
+              <div>
+                <strong style="color: var(--action-primary);">🏷 {{ cart.applied_coupon_code }}</strong>
+                <span style="font-size: 0.85rem; color: var(--text-secondary); margin-left: 8px;">Applied (-${{ totals.discount_amount }})</span>
+              </div>
+              <form action="{% url 'remove_coupon' %}" method="POST">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-sm" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">Remove</button>
+              </form>
+            </div>
+          {% else %}
+            <form action="{% url 'apply_coupon' %}" method="POST" style="display: flex; gap: 0.5rem;">
+              {% csrf_token %}
+              <input type="text" name="coupon_code" placeholder="Enter coupon (e.g. SAVOR20, FIRSTBITE)" class="form-control" style="text-transform: uppercase;" required>
+              <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Right Column: Bill Breakdown & Checkout CTA -->
+      <div>
+        <div class="card" style="background-color: var(--bg-card); position: sticky; top: 90px;">
+          <h3 style="font-size: 1.25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+            Order Breakdown
+          </h3>
+
+          <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem; font-size: 0.95rem;">
+            <div style="display: flex; justify-content: space-between;">
+              <span style="color: var(--text-secondary);">Item Subtotal</span>
+              <span>${{ totals.subtotal }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span style="color: var(--text-secondary);">Packaging Charge</span>
+              <span>${{ totals.packaging_charge }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span style="color: var(--text-secondary);">Delivery Fee</span>
+              {% if totals.delivery_fee == 0 %}
+                <span style="color: var(--status-success); font-weight: 600;">FREE</span>
+              {% else %}
+                <span>${{ totals.delivery_fee }}</span>
+              {% endif %}
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span style="color: var(--text-secondary);">Estimated Tax (5%)</span>
+              <span>${{ totals.tax_amount }}</span>
+            </div>
+
+            {% if totals.discount_amount > 0 %}
+              <div style="display: flex; justify-content: space-between; color: var(--status-success); font-weight: 600;">
+                <span>Voucher Discount</span>
+                <span>-${{ totals.discount_amount }}</span>
+              </div>
+            {% endif %}
+
+            <div style="border-top: 2px solid var(--border-color); padding-top: 0.75rem; display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 800; color: var(--text-primary);">
+              <span>To Pay</span>
+              <span style="color: var(--action-primary);">${{ totals.final_total }}</span>
+            </div>
+          </div>
+
+          <!-- Minimum Order Check -->
+          {% if totals.subtotal < cart.restaurant.minimum_order_amount %}
+            <div class="alert alert-warning" style="font-size: 0.85rem; margin-bottom: 1rem;">
+              Minimum order for {{ cart.restaurant.name }} is ${{ cart.restaurant.minimum_order_amount }}. Please add ${{ cart.restaurant.minimum_order_amount|floatformat:2 }} worth of items.
+            </div>
+            <button class="btn btn-secondary" style="width: 100%; opacity: 0.6; cursor: not-allowed;" disabled>
+              Minimum Order Not Met
+            </button>
+          {% else %}
+            <a href="{% url 'checkout' %}" class="btn btn-primary" style="width: 100%;">
+              Proceed to Checkout &rarr;
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  {% else %}
+    <div class="card" style="text-align: center; padding: var(--space-3xl) var(--space-xl);">
+      <div style="font-size: 3.5rem; margin-bottom: 1rem;">🧺</div>
+      <h2 style="margin-bottom: 0.5rem;">Your Savorly cart is empty</h2>
+      <p style="margin-bottom: 1.5rem;">Discover handcrafted menus from our curated neighborhood kitchens.</p>
+      <a href="{% url 'restaurant_list' %}" class="btn btn-primary">
+        Explore Restaurants
+      </a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
