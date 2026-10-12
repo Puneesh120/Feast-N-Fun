@@ -43,25 +43,29 @@
       </div>
     </div>
 
-    <!-- Editorial Visual Graphic -->
+    <!-- Editorial Visual Graphic with Real Food Photography -->
     <div style="position: relative;">
-      <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow-md);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-          <span style="font-family: var(--font-heading); font-weight: 700; font-size: 1.1rem;">Today's Chef Selection</span>
-          <span class="badge badge-primary">Piedmontese Truffle</span>
-        </div>
-        <div style="font-size: 1.45rem; font-family: var(--font-editorial); margin-bottom: 0.5rem; color: var(--text-primary);">
-          Tajarin al Tartufo Nero
-        </div>
-        <p style="font-size: 0.9rem; margin-bottom: 1.25rem;">
-          40-egg-yolk thin tagliolini pasta tossed in mountain cultured butter and shaved Norcia black truffles.
-        </p>
-        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1rem;">
-          <div>
-            <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">The Truffle Table</span>
-            <span style="font-weight: 700; font-size: 1.15rem; color: var(--action-primary);">$24.50</span>
+      <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md);">
+        <div style="height: 200px; width: 100%; overflow: hidden; position: relative;">
+          <img src="/media/dishes/tajarin_tartufo.jpg" alt="Tajarin al Tartufo Nero" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'">
+          <div style="position: absolute; top: 12px; right: 12px;">
+            <span class="badge badge-primary" style="background: rgba(255, 253, 248, 0.95); color: var(--action-primary); backdrop-filter: blur(4px);">★ Chef Selection</span>
           </div>
-          <a href="{% url 'restaurant_detail' 'the-truffle-table' %}" class="btn btn-secondary btn-sm">Order Dish &rarr;</a>
+        </div>
+        <div style="padding: 1.5rem;">
+          <div style="font-size: 1.35rem; font-family: var(--font-editorial); margin-bottom: 0.35rem; color: var(--text-primary);">
+            Tajarin al Tartufo Nero
+          </div>
+          <p style="font-size: 0.875rem; margin-bottom: 1rem; color: var(--text-secondary);">
+            40-egg-yolk thin tagliolini pasta tossed in mountain cultured butter and shaved Norcia black truffles.
+          </p>
+          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
+            <div>
+              <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">The Truffle Table</span>
+              <span style="font-weight: 700; font-size: 1.15rem; color: var(--action-primary);">$24.50</span>
+            </div>
+            <a href="{% url 'restaurant_detail' 'the-truffle-table' %}" class="btn btn-secondary btn-sm">Order Dish &rarr;</a>
+          </div>
         </div>
       </div>
     </div>
@@ -100,7 +104,7 @@
   </div>
 </section>
 
-<!-- Featured Restaurants Grid -->
+<!-- Featured Restaurants Grid with Food Photography -->
 <section style="padding: var(--space-2xl) 0 var(--space-3xl) 0; background-color: var(--bg-secondary);">
   <div class="container">
     <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--space-xl);">
@@ -116,9 +120,13 @@
       {% for restaurant in featured_restaurants %}
         <div class="restaurant-card">
           <div class="restaurant-img-wrap">
-            <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #FAF6EF 0%, #E9DECD 100%); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: var(--action-primary);">
-              🍽️
-            </div>
+            {% if restaurant.cover_image %}
+              <img src="{{ restaurant.cover_image.url }}" alt="{{ restaurant.name }}" class="restaurant-img" loading="lazy">
+            {% else %}
+              <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #FAF6EF 0%, #E9DECD 100%); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: var(--action-primary);">
+                🍽️
+              </div>
+            {% endif %}
             <div class="restaurant-badge-time">
               ⏱ {{ restaurant.delivery_estimate_display }}
             </div>
@@ -150,9 +158,47 @@
   </div>
 </section>
 
+<!-- Trending Artisan Dishes Showcase -->
+{% if trending_dishes %}
+<section style="padding: var(--space-3xl) 0 var(--space-2xl) 0;">
+  <div class="container">
+    <div style="margin-bottom: var(--space-xl);">
+      <span class="badge badge-primary" style="margin-bottom: 0.5rem;">CROWD FAVORITES</span>
+      <h2 style="font-size: 2rem;">Trending Dishes</h2>
+      <p>Culinary favorites ordered and re-ordered across the neighborhood.</p>
+    </div>
+
+    <div class="grid-3">
+      {% for dish in trending_dishes %}
+        <div class="card" style="padding: 0; overflow: hidden; background-color: var(--bg-card); display: flex; flex-direction: column;">
+          <div style="height: 180px; width: 100%; overflow: hidden; background: var(--bg-secondary);">
+            {% if dish.image %}
+              <img src="{{ dish.image.url }}" alt="{{ dish.name }}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy">
+            {% else %}
+              <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem;">🍲</div>
+            {% endif %}
+          </div>
+          <div style="padding: var(--space-md); flex: 1; display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.25rem;">
+              <h3 style="font-size: 1.1rem;">{{ dish.name }}</h3>
+              <span style="font-weight: 700; color: var(--action-primary);">${{ dish.base_price }}</span>
+            </div>
+            <span style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">by {{ dish.restaurant.name }}</span>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem; flex: 1;">{{ dish.description|truncatewords:16 }}</p>
+            <a href="{% url 'restaurant_detail' dish.restaurant.slug %}" class="btn btn-secondary btn-sm" style="width: 100%;">
+              Explore at {{ dish.restaurant.name }} &rarr;
+            </a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <!-- Active Promotional Banner -->
 {% if active_promos %}
-<section style="padding: var(--space-2xl) 0;">
+<section style="padding: var(--space-2xl) 0 var(--space-3xl) 0;">
   <div class="container">
     <div style="background-color: var(--bg-card); border: 1px dashed var(--action-primary); border-radius: var(--radius-lg); padding: var(--space-xl); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
       <div>
