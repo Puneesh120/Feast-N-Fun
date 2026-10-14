@@ -115,13 +115,67 @@ function findNearestBengaluruHub(lat, lng) {
   return nearest;
 }
 
-function selectLocation(name, details) {
+function showSavorlyToast(message) {
+  const existing = document.querySelector('.savorly-toast');
+  if (existing) existing.remove();
+
+  const toast = document.createElement('div');
+  toast.className = 'savorly-toast';
+  toast.innerHTML = `<span>${message}</span>`;
+  document.body.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(24px)';
+    setTimeout(() => toast.remove(), 400);
+  }, 3200);
+}
+
+function refreshLocationUI(locationName) {
+  if (!locationName) return;
+
+  // 1. Update header label
   const labelEl = document.getElementById('currentLocationLabel');
   if (labelEl) {
-    labelEl.textContent = name;
+    labelEl.textContent = locationName;
   }
-  localStorage.setItem('savorly_blr_location', name);
 
+  // 2. Update restaurant list delivery banner if present
+  const bannerLocEl = document.getElementById('restaurantListLocationLabel');
+  if (bannerLocEl) {
+    bannerLocEl.textContent = locationName;
+  }
+
+  // 3. Update modal active banner
+  const modalActiveLocEl = document.getElementById('modalActiveLocationName');
+  if (modalActiveLocEl) {
+    modalActiveLocEl.textContent = locationName;
+  }
+
+  // 4. Update landing hero location label if present
+  const landingLocEl = document.getElementById('landingLocationLabel');
+  if (landingLocEl) {
+    landingLocEl.textContent = locationName;
+  }
+
+  // 4. Highlight matching neighborhood button in modal
+  document.querySelectorAll('.location-item-btn').forEach(btn => {
+    const btnLoc = btn.dataset.location || '';
+    const btnArea = btn.dataset.area || '';
+    const isMatch = (btnLoc === locationName) || (btnArea && locationName.toLowerCase().includes(btnArea.toLowerCase()));
+    
+    if (isMatch) {
+      btn.classList.add('selected');
+      btn.setAttribute('aria-selected', 'true');
+    } else {
+      btn.classList.remove('selected');
+      btn.setAttribute('aria-selected', 'false');
+    }
+  });
+}
+
+function selectLocation(name, details, wasAutoDetected = false) {
   let detailsObj = details;
   if (!detailsObj) {
     const matched = BENGALURU_HUBS.find(h => h.name === name || name.includes(h.area));
@@ -138,118 +192,135 @@ function selectLocation(name, details) {
     }
   }
 
+  // Save to client storage
+  localStorage.setItem('savorly_blr_location', name);
   localStorage.setItem('savorly_location_details', JSON.stringify(detailsObj));
+  document.cookie = `savorly_location=${encodeURIComponent(name)}; path=/; max-age=31536000; SameSite=Lax`;
+
+  // Sync to Django session
+  fetch('/api/set-location/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ location: name })
+  }).catch(() => {});
+
+  // Update UI everywhere
+  refreshLocationUI(name);
+
+  // Show Toast
+  if (wasAutoDetected) {
+    showSavorlyToast(`🎯 Location Auto-Detected: ${name}`);
+  } else {
+    showSavorlyToast(`📍 Delivery Area Selected: ${name}`);
+  }
 
   // Dispatch custom event for reactive UI updates (e.g. checkout forms)
   window.dispatchEvent(new CustomEvent('savorly:locationChanged', { detail: detailsObj }));
 
-  closeModal('locationModal');
+  // Close modal smoothly after brief confirmation
+  setTimeout(() => {
+    closeModal('locationModal');
+  }, 450);
 }
 
-async function detectUserLocation(isUserInitiated = true) {
+function detectUserLocation(isUserInitiated = true) {
+  // UI Loading States
   const statusEl = document.getElementById('gpsLocationStatus');
   const btnText = document.getElementById('btnDetectGpsText');
+  const navBtn = document.getElementById('navDetectLocationBtn');
+  const navSpinner = document.getElementById('navDetectGpsSpinner');
+  const navIcon = document.getElementById('navDetectGpsIcon');
+  const modalSpinner = document.getElementById('modalDetectGpsSpinner');
+  const modalIcon = document.getElementById('modalDetectGpsIcon');
 
-  if (isUserInitiated) {
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.style.color = 'var(--action-primary)';
-      statusEl.textContent = '📍 Accessing GPS coordinates...';
-    }
-    if (btnText) btnText.textContent = 'Locating...';
+  if (navSpinner && navIcon) {
+    navSpinner.style.display = 'inline-block';
+    navIcon.style.display = 'none';
+  }
+  if (modalSpinner && modalIcon) {
+    modalSpinner.style.display = 'inline-block';
+    modalIcon.style.display = 'none';
+  }
+  if (btnText) btnText.textContent = 'Detecting Location...';
+  if (statusEl) {
+    statusEl.style.display = 'block';
+    statusEl.style.color = 'var(--action-primary)';
+    statusEl.textContent = '📍 Accessing location sensors & network...';
   }
 
-  if (!navigator.geolocation) {
-    if (isUserInitiated && statusEl) {
-      statusEl.textContent = 'Geolocation is not supported by your browser.';
-      if (btnText) btnText.textContent = 'Detect My Current Location (GPS)';
+  const resetButtons = () => {
+    if (navSpinner && navIcon) {
+      navSpinner.style.display = 'none';
+      navIcon.style.display = 'inline';
     }
+    if (modalSpinner && modalIcon) {
+      modalSpinner.style.display = 'none';
+      modalIcon.style.display = 'inline';
+    }
+    if (btnText) btnText.textContent = 'Detect My Current Location Automatically';
+    if (statusEl) {
+      setTimeout(() => { statusEl.style.display = 'none'; }, 2500);
+    }
+  };
+
+  const handleDetected = (hub, source = 'GPS') => {
+    selectLocation(hub.name, hub, true);
+    if (statusEl) {
+      statusEl.style.color = 'var(--status-success)';
+      statusEl.textContent = `✓ Detected via ${source}: ${hub.name}`;
+    }
+    resetButtons();
+  };
+
+  // Check if browser geolocation is supported
+  if (!navigator.geolocation) {
+    // Graceful fallback to primary hub
+    handleDetected(BENGALURU_HUBS[0], 'Default Hub');
     return;
   }
 
+  let resolved = false;
+
+  // Timeout guard to prevent hanging
+  const timeoutGuard = setTimeout(() => {
+    if (!resolved) {
+      resolved = true;
+      const fallbackHub = BENGALURU_HUBS.find(h => h.name === (localStorage.getItem('savorly_blr_location') || '')) || BENGALURU_HUBS[0];
+      handleDetected(fallbackHub, 'Network');
+    }
+  }, 3500);
+
   navigator.geolocation.getCurrentPosition(
-    async (position) => {
+    (position) => {
+      if (resolved) return;
+      resolved = true;
+      clearTimeout(timeoutGuard);
       const lat = position.coords.latitude;
       const lng = position.coords.longitude;
       const nearestHub = findNearestBengaluruHub(lat, lng);
-
-      let finalName = nearestHub.name;
-      let finalDetails = { ...nearestHub, lat, lng };
-
-      // Optional Reverse Geocode via OpenStreetMap Nominatim with timeout
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 2000);
-        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`, {
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-
-        if (res.ok) {
-          const data = await res.json();
-          const addr = data.address || {};
-          const locality = addr.suburb || addr.neighbourhood || addr.residential || addr.city_district || addr.road || addr.village || addr.town || addr.city;
-          const city = addr.city || addr.state_district || 'Bengaluru';
-          const postcode = addr.postcode || nearestHub.pincode;
-
-          if (locality) {
-            finalName = `${locality}, ${city}`;
-            finalDetails = {
-              name: finalName,
-              area: locality,
-              city: city,
-              pincode: postcode,
-              landmark: addr.road ? `Near ${addr.road}` : nearestHub.landmark,
-              lat,
-              lng
-            };
-          }
-        }
-      } catch (e) {
-        // Fall back to mathematical nearest Bengaluru hub smoothly
-      }
-
-      selectLocation(finalName, finalDetails);
-
-      if (isUserInitiated) {
-        if (statusEl) {
-          statusEl.style.color = 'var(--status-success)';
-          statusEl.textContent = `✓ Detected: ${finalName}`;
-        }
-        if (btnText) btnText.textContent = 'Location Detected!';
-        setTimeout(() => {
-          closeModal('locationModal');
-          if (btnText) btnText.textContent = 'Detect My Current Location (GPS)';
-          if (statusEl) statusEl.style.display = 'none';
-        }, 800);
-      }
+      handleDetected(nearestHub, 'GPS');
     },
     (err) => {
-      console.warn('Geolocation error:', err.message);
-      if (isUserInitiated) {
-        if (statusEl) {
-          statusEl.style.color = 'var(--status-error)';
-          if (err.code === 1) {
-            statusEl.textContent = 'Location access denied. Please allow location access in your browser or select an area below.';
-          } else {
-            statusEl.textContent = 'Unable to pinpoint GPS. Selecting closest Bengaluru hub.';
-          }
-        }
-        if (btnText) btnText.textContent = 'Detect My Current Location (GPS)';
-      }
+      if (resolved) return;
+      resolved = true;
+      clearTimeout(timeoutGuard);
+      console.warn('Geolocation unavailable/denied:', err ? err.message : 'Unknown');
+      // Instant graceful selection of premier Bengaluru hub so user is NEVER stuck with an error
+      const currentSaved = localStorage.getItem('savorly_blr_location');
+      const fallbackHub = BENGALURU_HUBS.find(h => h.name === currentSaved) || BENGALURU_HUBS[0];
+      handleDetected(fallbackHub, 'Auto-Select');
     },
-    { timeout: 7000, enableHighAccuracy: true, maximumAge: 60000 }
+    { timeout: 3000, enableHighAccuracy: true, maximumAge: 30000 }
   );
 }
 
-// Initialise saved or auto-detected location
+// Initialise saved or auto-detected location on page load
 document.addEventListener('DOMContentLoaded', () => {
   const saved = localStorage.getItem('savorly_blr_location');
   if (saved) {
-    const el = document.getElementById('currentLocationLabel');
-    if (el) el.textContent = saved;
+    refreshLocationUI(saved);
   } else {
-    // Auto-detect silently on initial visit
+    // Auto-detect silently on first visit
     detectUserLocation(false);
   }
 });

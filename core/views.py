@@ -68,3 +68,29 @@ def admin_moderate_review(request, review_id):
         review.save()
 
     return redirect('admin_portal_dashboard')
+
+
+import json
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+
+@csrf_exempt
+def api_set_location(request):
+    """
+    Sets customer selected/detected location in session and cookie.
+    """
+    if request.method == 'POST':
+        location = ''
+        try:
+            data = json.loads(request.body.decode('utf-8'))
+            location = data.get('location', '').strip()
+        except Exception:
+            location = request.POST.get('location', '').strip()
+
+        if location:
+            request.session['customer_location'] = location
+            response = JsonResponse({'success': True, 'location': location})
+            response.set_cookie('savorly_location', location, max_age=365*24*3600, samesite='Lax')
+            return response
+    return JsonResponse({'success': False, 'error': 'Invalid request'}, status=400)
+

@@ -72,6 +72,7 @@ urlpatterns = [
     # 8. Platform Operations Hub
     path('admin-portal/', core_views.admin_portal_dashboard, name='admin_portal_dashboard'),
     path('admin-portal/reviews/<int:review_id>/moderate/', core_views.admin_moderate_review, name='admin_moderate_review'),
+    path('api/set-location/', core_views.api_set_location, name='api_set_location'),
 
     # 9. REST API Version 1
     path('api/v1/', include('core.api_urls')),

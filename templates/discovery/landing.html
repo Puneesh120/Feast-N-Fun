@@ -18,6 +18,16 @@
         Elevated food delivery from Bengaluru's legendary institutions, iconic tiffin rooms, royal biryani houses, and artisanal dessert studios. Delivered fresh to your doorstep.
       </p>
 
+      <!-- Current Delivery Location Pill -->
+      <div style="display: inline-flex; align-items: center; gap: 8px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-pill); padding: 0.35rem 0.85rem; margin-bottom: 1.25rem;">
+        <span style="font-size: 0.9rem;">📍</span>
+        <span style="font-size: 0.85rem; color: var(--text-secondary);">Delivering to:</span>
+        <strong id="landingLocationLabel" style="font-size: 0.85rem; color: var(--text-primary); cursor: pointer;" onclick="openModal('locationModal')">{{ customer_location|default:"Indiranagar, Bengaluru" }}</strong>
+        <button type="button" onclick="detectUserLocation(true)" style="background: none; border: none; font-size: 0.8rem; color: var(--action-primary); font-weight: 700; cursor: pointer; padding: 0; margin-left: 4px;" title="Auto-detect current location">
+          🎯 Auto-Detect
+        </button>
+      </div>
+
       <!-- Live Search Bar -->
       <form action="{% url 'restaurant_list' %}" method="GET" class="hero-search-bar" role="search">
         <span style="font-size: 1.25rem; color: var(--text-secondary); margin-right: 8px;">🔍</span>

@@ -70,6 +70,26 @@
     </form>
   </div>
 
+  <!-- Active Delivery Location Banner (Swiggy / Zomato style) -->
+  <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.85rem 1.25rem; margin-bottom: var(--space-xl); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 1.35rem; color: var(--action-primary);">📍</span>
+      <div>
+        <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; display: block;">Delivering dishes to</span>
+        <strong id="restaurantListLocationLabel" style="font-size: 1.05rem; color: var(--text-primary);">{{ customer_location|default:"Indiranagar, Bengaluru" }}</strong>
+      </div>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="detectUserLocation(true)" style="gap: 5px; font-weight: 700; color: var(--action-primary); border-color: var(--action-primary);">
+        <span>🎯</span>
+        <span>Detect My Location</span>
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="openModal('locationModal')">
+        Change Area
+      </button>
+    </div>
+  </div>
+
   <!-- Results Count -->
   <div style="margin-bottom: var(--space-lg); display: flex; justify-content: space-between; align-items: center;">
     <span style="font-size: 0.95rem; font-weight: 600; color: var(--text-secondary);">

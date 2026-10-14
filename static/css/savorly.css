@@ -199,17 +199,23 @@ a:hover {
   box-shadow: 0 2px 6px rgba(228, 87, 56, 0.25);
 }
 
-/* Bangalore Location Picker Pill (Zomato/Swiggy style) */
+/* Bangalore Location Picker Pill & Detect Location Toggle (Zomato/Swiggy style) */
+.location-bar-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .location-picker-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0.4rem 0.85rem;
+  padding: 0.45rem 0.9rem;
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-pill);
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-primary);
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -219,6 +225,41 @@ a:hover {
   border-color: var(--action-primary);
   background-color: var(--action-light);
   color: var(--action-primary);
+}
+
+.location-detect-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.45rem 0.85rem;
+  background-color: var(--action-light);
+  border: 1px solid var(--action-primary);
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--action-primary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.location-detect-btn:hover {
+  background-color: var(--action-primary);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(228, 87, 56, 0.3);
+}
+
+.location-detect-btn:active {
+  transform: scale(0.97);
+}
+
+.gps-spinner {
+  display: inline-block;
+  animation: spinGps 0.8s linear infinite;
+}
+
+@keyframes spinGps {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .nav-links {
@@ -800,19 +841,21 @@ a:hover {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(30, 26, 23, 0.6);
-  backdrop-filter: blur(4px);
+  background-color: rgba(30, 26, 23, 0.65);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 1050;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity var(--transition-normal);
+  transition: opacity 0.25s ease, visibility 0.25s ease;
 }
 
 .modal-overlay.active {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
@@ -821,17 +864,92 @@ a:hover {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   width: 90%;
-  max-width: 560px;
+  max-width: 580px;
   max-height: 90vh;
   overflow-y: auto;
   padding: var(--space-xl);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
   transform: translateY(16px);
-  transition: transform var(--transition-normal);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .modal-overlay.active .modal-box {
   transform: translateY(0);
+}
+
+/* Modal Neighborhood Selection Item Card */
+.location-item-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.location-item-btn:hover {
+  border-color: var(--action-primary);
+  background-color: var(--action-light);
+  transform: translateY(-1px);
+}
+
+.location-item-btn.selected {
+  border: 2px solid var(--status-success) !important;
+  background-color: #EBF9F3 !important;
+  box-shadow: 0 0 0 1px var(--status-success);
+}
+
+.location-item-btn .selected-badge {
+  display: none;
+  background-color: var(--status-success);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-pill);
+  letter-spacing: 0.02em;
+}
+
+.location-item-btn.selected .selected-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* Savorly Realtime Toast */
+.savorly-toast {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  background-color: #1E1A17;
+  color: #FFFFFF;
+  padding: 0.85rem 1.35rem;
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 2000;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-left: 4px solid var(--status-success);
+  animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes toastSlideIn {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 /* Footer */

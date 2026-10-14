@@ -7,9 +7,11 @@ def savorly_context(request):
     and platform branding attributes.
     """
     user = request.user
+    customer_location = request.session.get('customer_location') or request.COOKIES.get('savorly_location') or 'Indiranagar, Bengaluru'
     context = {
         'PLATFORM_NAME': 'Savorly',
         'PLATFORM_TAGLINE': 'Good food. Beautifully delivered.',
+        'customer_location': customer_location,
         'cart_item_count': 0,
         'cart_total': 0,
         'unread_notifications_count': 0,
