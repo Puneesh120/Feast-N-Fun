@@ -74,6 +74,53 @@
     </div>
   </div>
 
+  <!-- Prominent Destination Delivery Address Banner (Swiggy / Zomato style) -->
+  <div class="card" style="margin-bottom: var(--space-2xl); background-color: var(--bg-card); border-left: 4px solid var(--action-primary); box-shadow: 0 4px 16px rgba(0,0,0,0.04);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.25rem;">
+      <div style="display: flex; gap: 1.25rem; align-items: flex-start;">
+        <div style="width: 48px; height: 48px; border-radius: var(--radius-sm); background: var(--action-light); color: var(--action-primary); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; box-shadow: 0 2px 6px rgba(228,87,56,0.15);">
+          📍
+        </div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.25rem;">
+            <span style="font-size: 0.75rem; font-weight: 800; color: var(--action-primary); text-transform: uppercase; letter-spacing: 0.06em;">
+              Delivering To
+            </span>
+            <span class="badge badge-veg" style="font-size: 0.7rem; padding: 0.15rem 0.5rem;">
+              Verified Destination
+            </span>
+          </div>
+
+          <h2 style="font-size: 1.35rem; margin-bottom: 0.25rem; color: var(--text-primary);">
+            {{ order.recipient_name }}
+            <span style="font-size: 0.95rem; font-weight: 500; color: var(--text-secondary); margin-left: 6px;">
+              &bull; 📞 {{ order.recipient_phone }}
+            </span>
+          </h2>
+
+          <p style="font-size: 1.05rem; margin-bottom: 0.4rem; color: var(--text-primary); line-height: 1.4;">
+            <strong>{{ order.delivery_street }}</strong>{% if order.delivery_landmark %}, <span style="color: var(--text-secondary);">Near {{ order.delivery_landmark }}</span>{% endif %}, {{ order.delivery_city }} - <strong>{{ order.delivery_postal_code }}</strong>
+          </p>
+
+          {% if order.delivery_instructions %}
+            <div style="display: inline-flex; align-items: center; gap: 6px; background: var(--bg-surface); border: 1px solid var(--border-color); padding: 0.4rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.85rem; color: var(--text-primary); margin-top: 4px;">
+              <span>📝 <strong>Delivery Instructions:</strong></span>
+              <span>"{{ order.delivery_instructions }}"</span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="text-align: right; min-width: 160px;">
+        <span style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Delivery Type</span>
+        <span style="font-weight: 700; font-size: 1rem; color: var(--status-success);">Doorstep Delivery 🛵</span>
+        <span style="display: block; font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
+          Courier will notify upon arrival
+        </span>
+      </div>
+    </div>
+  </div>
+
   <!-- Order Details Grid -->
   <div style="display: grid; grid-template-columns: 1fr 380px; gap: var(--space-2xl); align-items: start;">
     

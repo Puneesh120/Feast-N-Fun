@@ -162,6 +162,16 @@
         </section>
       {% endfor %}
 
+      <!-- Empty Filter State -->
+      <div id="noDishesFoundNotice" class="card" style="display: none; text-align: center; padding: var(--space-2xl); background: var(--bg-card); margin-bottom: var(--space-2xl);">
+        <span style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;">🔍</span>
+        <h3 style="margin-bottom: 0.25rem;">No dishes match your filter</h3>
+        <p style="font-size: 0.9rem; margin-bottom: 1rem;">Try clearing your search query or switching dietary preferences.</p>
+        <button type="button" class="btn btn-outline btn-sm" onclick="setDietaryFilter('ALL'); document.getElementById('menuSearchInput').value=''; filterMenuItems();">
+          Reset Filter &amp; Show All
+        </button>
+      </div>
+
       <!-- Customer Reviews Section -->
       <section style="margin-top: var(--space-3xl);">
         <h2 style="margin-bottom: var(--space-lg);">Verified Diner Reviews</h2>
@@ -223,6 +233,23 @@
 
   </div>
 </div>
+
+{% if cart_item_count > 0 %}
+  <!-- Floating Bottom Cart Bar (Swiggy / Zomato style) -->
+  <aside class="floating-cart-bar" id="floatingCartBar" aria-label="Cart Bar">
+    <div class="floating-cart-content">
+      <div class="floating-cart-info">
+        <span>🛒 {{ cart_item_count }} item{{ cart_item_count|pluralize }}</span>
+        <span class="floating-cart-divider">&bull;</span>
+        <span>₹{{ cart_total }}</span>
+      </div>
+      <a href="{% url 'cart_view' %}" class="floating-cart-action">
+        <span>View Cart</span>
+        <span>&rarr;</span>
+      </a>
+    </div>
+  </aside>
+{% endif %}
 
 <!-- Interactive Dish Customization Modal -->
 <div id="dishCustomizeModal" class="modal-overlay" data-base-price="0">
@@ -386,10 +413,17 @@ function filterMenuItems() {
     }
   });
 
+  let totalVisible = 0;
   document.querySelectorAll('.menu-category-section').forEach(sec => {
     const visibleCards = Array.from(sec.querySelectorAll('.menu-item-card')).filter(c => c.style.display !== 'none');
     sec.style.display = visibleCards.length > 0 ? 'block' : 'none';
+    totalVisible += visibleCards.length;
   });
+
+  const emptyNotice = document.getElementById('noDishesFoundNotice');
+  if (emptyNotice) {
+    emptyNotice.style.display = (totalVisible === 0) ? 'block' : 'none';
+  }
 }
 </script>
 {% endblock %}

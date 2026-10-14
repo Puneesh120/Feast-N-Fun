@@ -55,10 +55,14 @@
         {% endfor %}
 
         <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-left: 12px; margin-right: 4px;">Dietary:</span>
-        <a href="{% url 'restaurant_list' %}?dietary=VEG" class="badge badge-veg">
+        <a href="{% url 'restaurant_list' %}{% if selected_dietary == 'VEG' %}{% else %}?dietary=VEG{% endif %}" 
+           class="badge badge-veg" 
+           style="{% if selected_dietary == 'VEG' %}box-shadow: 0 0 0 2px var(--status-veg); font-weight: 800; background: #E6F7F0;{% endif %}">
           <span class="diet-icon diet-icon-veg"></span> Pure Veg
         </a>
-        <a href="{% url 'restaurant_list' %}?dietary=NON_VEG" class="badge badge-nonveg">
+        <a href="{% url 'restaurant_list' %}{% if selected_dietary == 'NON_VEG' %}{% else %}?dietary=NON_VEG{% endif %}" 
+           class="badge badge-nonveg" 
+           style="{% if selected_dietary == 'NON_VEG' %}box-shadow: 0 0 0 2px var(--status-nonveg); font-weight: 800; background: #FDECEC;{% endif %}">
           <span class="diet-icon diet-icon-nonveg"></span> Non-Veg
         </a>
       </div>

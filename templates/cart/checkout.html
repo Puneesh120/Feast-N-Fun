@@ -58,7 +58,15 @@
 
           <!-- On-The-Fly New Address Form -->
           <div id="newAddressForm" style="{% if addresses %}display: none;{% endif %} border-top: 1px solid var(--border-color); padding-top: 1rem;">
-            <h4 style="font-size: 1rem; margin-bottom: 0.75rem;">New Delivery Address Details</h4>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+              <h4 style="font-size: 1rem; margin: 0;">New Delivery Address Details</h4>
+              <button type="button" class="btn btn-outline btn-sm" id="btnAutofillLocation" onclick="fillAddressFromDetectedLocation()" style="font-size: 0.8rem; padding: 0.35rem 0.75rem; border-color: var(--action-primary); color: var(--action-primary);">
+                🎯 Auto-fill Detected Location
+              </button>
+            </div>
+            <div id="autofillNotice" style="display: none; font-size: 0.8rem; color: var(--status-success); margin-bottom: 0.75rem; font-weight: 600;">
+              ✓ Filled from your selected Bengaluru location
+            </div>
             
             <div class="grid-2">
               <div class="form-group">
@@ -67,33 +75,33 @@
               </div>
               <div class="form-group">
                 <label class="form-label" for="id_phone_number">Contact Phone</label>
-                <input type="text" name="phone_number" id="id_phone_number" value="{{ user.phone_number|default:'+1-555-0100' }}" class="form-control" {% if not addresses %}required{% endif %}>
+                <input type="text" name="phone_number" id="id_phone_number" value="{{ user.phone_number|default:'+91 98450 12345' }}" class="form-control" {% if not addresses %}required{% endif %}>
               </div>
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="id_street">Street Address &amp; Apartment / Unit</label>
-              <input type="text" name="street_address" id="id_street" placeholder="e.g. 142 River Road, Apt 3" class="form-control" {% if not addresses %}required{% endif %}>
+              <label class="form-label" for="id_street">Street Address &amp; Apartment / Flat / Unit</label>
+              <input type="text" name="street_address" id="id_street" placeholder="e.g. Flat 402, Palm Meadows, 12th Main Road, Indiranagar" class="form-control" {% if not addresses %}required{% endif %}>
             </div>
 
             <div class="grid-3">
               <div class="form-group">
                 <label class="form-label" for="id_landmark">Landmark (Optional)</label>
-                <input type="text" name="landmark" id="id_landmark" placeholder="Near city park" class="form-control">
+                <input type="text" name="landmark" id="id_landmark" placeholder="Near 100ft Rd Metro Station" class="form-control">
               </div>
               <div class="form-group">
                 <label class="form-label" for="id_city">City</label>
-                <input type="text" name="city" id="id_city" value="Metropolis" class="form-control" {% if not addresses %}required{% endif %}>
+                <input type="text" name="city" id="id_city" value="Bengaluru" class="form-control" {% if not addresses %}required{% endif %}>
               </div>
               <div class="form-group">
                 <label class="form-label" for="id_postal">Postal Code</label>
-                <input type="text" name="postal_code" id="id_postal" value="10001" class="form-control" {% if not addresses %}required{% endif %}>
+                <input type="text" name="postal_code" id="id_postal" value="560038" class="form-control" {% if not addresses %}required{% endif %}>
               </div>
             </div>
 
             <div class="form-group">
               <label class="form-label" for="id_instructions">Gate Code / Delivery Instructions (Optional)</label>
-              <input type="text" name="delivery_instructions" id="id_instructions" placeholder="e.g. Ring bell 2B, leave with doorman" class="form-control">
+              <input type="text" name="delivery_instructions" id="id_instructions" placeholder="e.g. Leave with security / Ring bell on 4th floor" class="form-control">
             </div>
           </div>
         </div>
@@ -109,8 +117,8 @@
             <label style="display: flex; align-items: center; gap: 12px; padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; background: var(--bg-surface);">
               <input type="radio" name="payment_method" value="MOCK_GATEWAY" checked>
               <div>
-                <strong style="color: var(--action-primary);">💳 Savorly Instant Online Payment (Mock Gateway)</strong>
-                <p style="font-size: 0.85rem; margin-top: 0.2rem;">Simulates credit card, debit, or UPI settlement securely for demonstration.</p>
+                <strong style="color: var(--action-primary);">⚡ UPI / Cards / NetBanking (Mock Payment Gateway)</strong>
+                <p style="font-size: 0.85rem; margin-top: 0.2rem;">Instant settlement via Google Pay, PhonePe, Paytm, or Credit/Debit Cards.</p>
               </div>
             </label>
 
@@ -118,7 +126,7 @@
               <input type="radio" name="payment_method" value="COD">
               <div>
                 <strong>💵 Cash on Delivery (COD)</strong>
-                <p style="font-size: 0.85rem; margin-top: 0.2rem;">Pay in cash or tap on delivery partner arrival.</p>
+                <p style="font-size: 0.85rem; margin-top: 0.2rem;">Pay in cash or UPI QR code directly to the courier partner upon arrival.</p>
               </div>
             </label>
           </div>
@@ -126,8 +134,8 @@
 
         <!-- Customer Special Notes -->
         <div class="card" style="background-color: var(--bg-card);">
-          <h4 style="font-size: 1rem; margin-bottom: 0.5rem;">Special Notes for Restaurant or Courier</h4>
-          <textarea name="customer_notes" class="form-control" rows="2" placeholder="e.g. Please include extra chopsticks, call on arrival..."></textarea>
+          <h4 style="font-size: 1rem; margin-bottom: 0.5rem;">Special Notes for Kitchen or Courier</h4>
+          <textarea name="customer_notes" class="form-control" rows="2" placeholder="e.g. Please send extra salan / chutney, call upon gate arrival..."></textarea>
         </div>
 
       </div>
@@ -202,5 +210,52 @@ function toggleNewAddressForm(isNew) {
     form.style.display = isNew ? 'block' : 'none';
   }
 }
+
+function fillAddressFromDetectedLocation(showNotice = true) {
+  let details = null;
+  const rawDetails = localStorage.getItem('savorly_location_details');
+  if (rawDetails) {
+    try { details = JSON.parse(rawDetails); } catch(e) {}
+  }
+  const locName = localStorage.getItem('savorly_blr_location') || 'Indiranagar, Bengaluru';
+
+  const streetInput = document.getElementById('id_street');
+  const landmarkInput = document.getElementById('id_landmark');
+  const cityInput = document.getElementById('id_city');
+  const postalInput = document.getElementById('id_postal');
+  const noticeEl = document.getElementById('autofillNotice');
+
+  if (cityInput) cityInput.value = (details && details.city) ? details.city : 'Bengaluru';
+
+  if (details) {
+    if (postalInput && details.pincode) postalInput.value = details.pincode;
+    if (landmarkInput && details.landmark && (!landmarkInput.value || landmarkInput.value.includes('Near'))) {
+      landmarkInput.value = details.landmark;
+    }
+    if (streetInput && (!streetInput.value || streetInput.value.trim() === '')) {
+      streetInput.value = `Flat / House 12, ${details.area || details.name}`;
+    }
+  } else {
+    if (streetInput && (!streetInput.value || streetInput.value.trim() === '')) {
+      streetInput.value = `12th Main Road, ${locName}`;
+    }
+  }
+
+  if (showNotice && noticeEl) {
+    noticeEl.style.display = 'block';
+    noticeEl.textContent = `✓ Auto-filled based on your location (${details ? details.name : locName})`;
+    setTimeout(() => {
+      noticeEl.style.display = 'none';
+    }, 4000);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // If the new address form is visible and street is blank, pre-fill from location
+  const streetInput = document.getElementById('id_street');
+  if (streetInput && !streetInput.value) {
+    fillAddressFromDetectedLocation(false);
+  }
+});
 </script>
 {% endblock %}

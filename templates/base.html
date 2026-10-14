@@ -146,62 +146,101 @@
 
   <!-- Bengaluru Neighborhood Selection Modal -->
   <div class="modal-overlay" id="locationModal">
-    <div class="modal-box">
+    <div class="modal-box" style="max-width: 560px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
-        <h3 style="font-size: 1.25rem;">Select Your Bengaluru Neighborhood</h3>
+        <div>
+          <h3 style="font-size: 1.25rem; margin-bottom: 2px;">Your Delivery Location</h3>
+          <span style="font-size: 0.85rem; color: var(--text-muted);">Discover restaurants &amp; accurate delivery times</span>
+        </div>
         <button type="button" onclick="closeModal('locationModal')" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-secondary);">&times;</button>
       </div>
-      <p style="font-size: 0.9rem; margin-bottom: 1.25rem; color: var(--text-secondary);">
-        Choose your location to view delivery estimates and exclusive neighborhood kitchens:
-      </p>
 
-      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
+      <!-- Auto Detect GPS Button (Swiggy / Zomato style) -->
+      <div style="margin-bottom: 1.25rem;">
+        <button type="button" class="btn btn-primary" id="btnDetectGps" style="width: 100%; justify-content: center; gap: 8px; font-weight: 700; padding: 0.85rem 1.25rem; box-shadow: 0 3px 12px rgba(228, 87, 56, 0.25);" onclick="detectUserLocation(true)">
+          <span style="font-size: 1.15rem;">🎯</span>
+          <span id="btnDetectGpsText">Detect My Current Location (GPS)</span>
+        </button>
+        <div id="gpsLocationStatus" style="font-size: 0.85rem; color: var(--action-primary); margin-top: 0.5rem; text-align: center; font-weight: 600; min-height: 20px;"></div>
+      </div>
+
+      <div style="display: flex; align-items: center; margin-bottom: 1.25rem; gap: 1rem;">
+        <div style="flex: 1; height: 1px; background: var(--border-color);"></div>
+        <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Or choose neighborhood</span>
+        <div style="flex: 1; height: 1px; background: var(--border-color);"></div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; max-height: 320px; overflow-y: auto; padding-right: 4px;">
         <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Indiranagar, Bengaluru')">
           <div>
             <strong>📍 Indiranagar</strong>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">100ft Rd, 12th Main</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">100ft Rd, 12th Main (560038)</div>
           </div>
         </button>
         <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Koramangala, Bengaluru')">
           <div>
             <strong>📍 Koramangala</strong>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">5th Block, 80ft Road</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">5th Block, 80ft Road (560095)</div>
           </div>
         </button>
         <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Basavanagudi, Bengaluru')">
           <div>
             <strong>📍 Basavanagudi</strong>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">Gandhi Bazaar, DVG Road</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Gandhi Bazaar, DVG Rd (560004)</div>
           </div>
         </button>
         <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Malleshwaram, Bengaluru')">
           <div>
             <strong>📍 Malleshwaram</strong>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">7th Cross, Sampige Road</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">7th Cross, Sampige Rd (560003)</div>
           </div>
         </button>
         <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Church Street, Bengaluru')">
           <div>
             <strong>📍 Church Street &amp; MG Rd</strong>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">Central Bengaluru</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Central Bengaluru (560001)</div>
           </div>
         </button>
         <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('HSR Layout, Bengaluru')">
           <div>
             <strong>📍 HSR Layout</strong>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">Sector 1 &amp; 27th Main</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Sector 1 &amp; 27th Main (560102)</div>
           </div>
         </button>
         <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Lavelle Road, Bengaluru')">
           <div>
             <strong>📍 Lavelle Road</strong>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">Shanthala Nagar</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Shanthala Nagar (560001)</div>
           </div>
         </button>
         <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Whitefield, Bengaluru')">
           <div>
             <strong>📍 Whitefield</strong>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">ITPB, EPIP Zone</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">ITPB, EPIP Zone (560066)</div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Jayanagar, Bengaluru')">
+          <div>
+            <strong>📍 Jayanagar</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">4th Block Complex (560011)</div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('JP Nagar, Bengaluru')">
+          <div>
+            <strong>📍 JP Nagar</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Outer Ring Road, Phase 2 (560078)</div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Bellandur, Bengaluru')">
+          <div>
+            <strong>📍 Bellandur</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">EcoSpace Tech Park (560103)</div>
+          </div>
+        </button>
+        <button type="button" class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 0.75rem 1rem;" onclick="selectLocation('Electronic City, Bengaluru')">
+          <div>
+            <strong>📍 Electronic City</strong>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Phase 1 (560100)</div>
           </div>
         </button>
       </div>
@@ -209,21 +248,6 @@
   </div>
 
   <script src="{% static 'js/savorly.js' %}"></script>
-  <script>
-    function selectLocation(loc) {
-      document.getElementById('currentLocationLabel').textContent = loc;
-      localStorage.setItem('savorly_blr_location', loc);
-      closeModal('locationModal');
-    }
-    // Restore saved location if present
-    document.addEventListener('DOMContentLoaded', () => {
-      const saved = localStorage.getItem('savorly_blr_location');
-      if (saved) {
-        const el = document.getElementById('currentLocationLabel');
-        if (el) el.textContent = saved;
-      }
-    });
-  </script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

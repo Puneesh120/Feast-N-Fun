@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 
 from cart.models import CartItem
 from cart.services import CartService
@@ -52,9 +53,20 @@ def add_to_cart_view(request):
 def cart_view(request):
     cart = get_current_cart(request)
     totals = CartService.calculate_totals(cart)
+    
+    # Available coupons applicable for current cart / restaurant
+    available_coupons = Coupon.objects.filter(is_active=True)
+    if cart.restaurant:
+        available_coupons = available_coupons.filter(
+            Q(restaurant=cart.restaurant) | Q(restaurant__isnull=True)
+        )
+    else:
+        available_coupons = available_coupons.filter(restaurant__isnull=True)
+
     context = {
         'cart': cart,
         'totals': totals,
+        'available_coupons': available_coupons[:4],
     }
     return render(request, 'cart/cart_view.html', context)
 

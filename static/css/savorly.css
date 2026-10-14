@@ -875,3 +875,89 @@ a:hover {
   .navbar-inner { height: 64px; }
   .nav-links { display: none; }
 }
+
+/* Floating Bottom Cart Bar (Swiggy / Zomato style) */
+.floating-cart-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 600px;
+  background-color: var(--action-primary);
+  color: var(--text-inverse);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 30px rgba(228, 87, 56, 0.4), 0 4px 10px rgba(0, 0, 0, 0.1);
+  padding: 0.85rem 1.25rem;
+  z-index: 999;
+  animation: slideUpCart 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideUpCart {
+  from {
+    transform: translate(-50%, 100px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+.floating-cart-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.floating-cart-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #FFFFFF;
+}
+
+.floating-cart-divider {
+  opacity: 0.6;
+}
+
+.floating-cart-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF !important;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  transition: all var(--transition-fast);
+}
+
+.floating-cart-action:hover {
+  background-color: #FFFFFF;
+  color: var(--action-primary) !important;
+}
+
+/* 1-Click Coupon Cards in Cart */
+.coupon-card {
+  border: 1px dashed var(--action-primary);
+  background-color: var(--action-light);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  transition: all var(--transition-fast);
+}
+
+.coupon-card:hover {
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+

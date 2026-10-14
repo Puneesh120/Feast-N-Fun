@@ -80,26 +80,55 @@
           </div>
         </div>
 
-        <!-- Coupon Application Section -->
+        <!-- Coupon Application Section (Swiggy / Zomato style) -->
         <div class="card" style="background-color: var(--bg-card);">
-          <h4 style="font-size: 1rem; margin-bottom: 0.75rem;">Promotions &amp; Vouchers</h4>
+          <h4 style="font-size: 1.05rem; margin-bottom: 0.75rem;">Promotions &amp; Vouchers</h4>
           {% if cart.applied_coupon_code %}
-            <div style="display: flex; justify-content: space-between; align-items: center; background: var(--action-light); padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--action-primary);">
+            <div style="display: flex; justify-content: space-between; align-items: center; background: var(--action-light); padding: 0.85rem 1.15rem; border-radius: var(--radius-sm); border: 1px solid var(--action-primary);">
               <div>
-                <strong style="color: var(--action-primary);">🏷 {{ cart.applied_coupon_code }}</strong>
-                <span style="font-size: 0.85rem; color: var(--text-secondary); margin-left: 8px;">Applied (-₹{{ totals.discount_amount }})</span>
+                <strong style="color: var(--action-primary); font-size: 1.05rem;">🏷 {{ cart.applied_coupon_code }}</strong>
+                <span style="font-size: 0.9rem; color: var(--text-primary); margin-left: 8px;">Applied (-₹{{ totals.discount_amount }})</span>
               </div>
               <form action="{% url 'remove_coupon' %}" method="POST">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-outline btn-sm" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">Remove</button>
+                <button type="submit" class="btn btn-outline btn-sm" style="padding: 0.3rem 0.75rem; font-size: 0.8rem;">Remove</button>
               </form>
             </div>
           {% else %}
-            <form action="{% url 'apply_coupon' %}" method="POST" style="display: flex; gap: 0.5rem;">
+            <form action="{% url 'apply_coupon' %}" method="POST" style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem;">
               {% csrf_token %}
-              <input type="text" name="coupon_code" placeholder="Enter coupon (e.g. SAVOR20, FIRSTBITE)" class="form-control" style="text-transform: uppercase;" required>
-              <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
+              <input type="text" name="coupon_code" id="couponCodeInput" placeholder="Enter coupon (e.g. SAVOR20, FIRSTBITE)" class="form-control" style="text-transform: uppercase;" required>
+              <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0 1.25rem;">Apply</button>
             </form>
+
+            {% if available_coupons %}
+              <div style="border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.75rem;">Available Offers</span>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                  {% for c in available_coupons %}
+                    <div class="coupon-card">
+                      <div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                          <strong style="color: var(--action-primary); font-size: 1rem;">🏷 {{ c.code }}</strong>
+                          <span style="font-size: 0.8rem; color: var(--text-secondary);">&bull; {{ c.title }}</span>
+                        </div>
+                        <p style="font-size: 0.8rem; margin: 4px 0 0 0; color: var(--text-secondary);">
+                          {{ c.description|default:"Save on your order" }}
+                          {% if c.min_order_amount > 0 %}(Min. order ₹{{ c.min_order_amount }}){% endif %}
+                        </p>
+                      </div>
+                      <form action="{% url 'apply_coupon' %}" method="POST" style="margin: 0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="coupon_code" value="{{ c.code }}">
+                        <button type="submit" class="btn btn-primary btn-sm" style="font-size: 0.8rem; padding: 0.35rem 0.85rem; font-weight: 700;">
+                          APPLY
+                        </button>
+                      </form>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
           {% endif %}
         </div>
       </div>
