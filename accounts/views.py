@@ -48,7 +48,7 @@ def login_view(request):
 
 def logout_view(request):
     logout(request)
-    messages.info(request, "You have been logged out of Savorly.")
+    messages.info(request, "You have been logged out of Feast N Fun.")
     return redirect('landing')
 
 
@@ -103,7 +103,7 @@ def register_view(request):
             )
 
         login(request, user)
-        messages.success(request, f"Welcome to Savorly, {user.first_name or user.username}!")
+        messages.success(request, f"Welcome to Feast N Fun, {user.first_name or user.username}!")
 
         if role == User.Role.RESTAURANT_STAFF:
             return redirect('restaurant_portal_dashboard')

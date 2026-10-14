@@ -14,7 +14,7 @@ from reviews.models import Review
 @login_required
 def admin_portal_dashboard(request):
     if not request.user.is_admin_role():
-        messages.error(request, "Access restricted to Savorly Platform Administrators.")
+        messages.error(request, "Access restricted to Feast N Fun Platform Administrators.")
         return redirect('landing')
 
     # Platform Analytics Metrics

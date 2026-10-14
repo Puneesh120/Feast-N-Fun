@@ -1,5 +1,5 @@
 /**
- * Savorly Platform Client Utilities
+ * Feast N Fun Platform Client Utilities
  * "Good food. Beautifully delivered."
  */
 

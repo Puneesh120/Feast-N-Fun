@@ -149,8 +149,8 @@ REST_FRAMEWORK = {
 
 # DRF Spectacular OpenAPI documentation settings
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'Savorly API',
-    'DESCRIPTION': 'Savorly Premium Food Delivery Platform RESTful APIs',
+    'TITLE': 'Feast N Fun API',
+    'DESCRIPTION': 'Feast N Fun Premium Food Delivery Platform RESTful APIs',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
     'COMPONENT_SPLIT_REQUEST': True,

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Your Shopping Cart — Savorly{% endblock %}
+{% block title %}Your Shopping Cart — Feast N Fun{% endblock %}
 
 {% block content %}
 <div class="container" style="padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
@@ -195,7 +195,7 @@
   {% else %}
     <div class="card" style="text-align: center; padding: var(--space-3xl) var(--space-xl);">
       <div style="font-size: 3.5rem; margin-bottom: 1rem;">🧺</div>
-      <h2 style="margin-bottom: 0.5rem;">Your Savorly cart is empty</h2>
+      <h2 style="margin-bottom: 0.5rem;">Your Feast N Fun cart is empty</h2>
       <p style="margin-bottom: 1.5rem;">Discover handcrafted menus from our curated neighborhood kitchens.</p>
       <a href="{% url 'restaurant_list' %}" class="btn btn-primary">
         Explore Restaurants

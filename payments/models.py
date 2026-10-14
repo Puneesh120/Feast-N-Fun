@@ -11,7 +11,7 @@ class Payment(TimeStampedModel):
         COD = 'COD', 'Cash on Delivery'
         CARD = 'CARD', 'Credit / Debit Card'
         UPI = 'UPI', 'UPI / Instant Bank Pay'
-        MOCK_GATEWAY = 'MOCK_GATEWAY', 'Savorly Mock Payment Gateway'
+        MOCK_GATEWAY = 'MOCK_GATEWAY', 'Feast N Fun Mock Payment Gateway'
 
     class Status(models.TextChoices):
         PENDING = 'PENDING', 'Payment Pending'

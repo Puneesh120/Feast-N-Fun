@@ -12,7 +12,7 @@ from accounts.models import DeliveryPartnerProfile
 @login_required
 def delivery_portal_dashboard(request):
     if not request.user.is_delivery_partner() and not request.user.is_admin_role():
-        messages.error(request, "Access restricted to Savorly delivery partners.")
+        messages.error(request, "Access restricted to Feast N Fun delivery partners.")
         return redirect('landing')
 
     profile, _ = DeliveryPartnerProfile.objects.get_or_create(user=request.user)

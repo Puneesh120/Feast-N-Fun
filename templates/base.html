@@ -4,8 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Savorly — Good food. Beautifully delivered.{% endblock %}</title>
-  <meta name="description" content="Savorly is a premium food discovery and ordering platform connecting conscious eaters with artisanal kitchens and local dining gems.">
+  <title>{% block title %}Feast N Fun — Good food. Beautifully delivered.{% endblock %}</title>
+  <meta name="description" content="Feast N Fun is a premium food discovery and ordering platform connecting conscious eaters with artisanal kitchens and local dining gems.">
   
   <link rel="stylesheet" href="{% static 'css/savorly.css' %}?v=5.0">
   {% block extra_css %}{% endblock %}
@@ -17,9 +17,9 @@
     <div class="container navbar-inner">
       <!-- Brand Logo & Bengaluru Location Bar -->
       <div style="display: flex; align-items: center; gap: 1rem;">
-        <a href="{% url 'landing' %}" class="brand-logo" aria-label="Savorly Homepage">
+        <a href="{% url 'landing' %}" class="brand-logo" aria-label="Feast N Fun Homepage">
           <span class="brand-symbol">✦</span>
-          <span>Savorly</span>
+          <span>Feast N Fun</span>
         </a>
 
         <!-- Location Selection & Auto-Detect Controls (Swiggy / Zomato style) -->
@@ -75,7 +75,7 @@
           </div>
         {% else %}
           <a href="{% url 'login' %}" class="btn btn-outline btn-sm">Sign In</a>
-          <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Join Savorly</a>
+          <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Join Feast N Fun</a>
         {% endif %}
       </div>
     </div>
@@ -105,13 +105,13 @@
         <div>
           <div class="brand-logo" style="margin-bottom: 0.75rem;">
             <span class="brand-symbol">✦</span>
-            <span>Savorly</span>
+            <span>Feast N Fun</span>
           </div>
           <p style="font-size: 0.95rem; margin-bottom: 1.25rem;">
             Good food. Beautifully delivered. Connecting discerning diners with artisanal kitchens and neighborhood culinary artisans.
           </p>
           <div style="font-size: 0.8rem; color: var(--text-muted);">
-            &copy; 2026 Savorly Technologies, Inc. All rights reserved.
+            &copy; 2026 Feast N Fun Technologies, Inc. All rights reserved.
           </div>
         </div>
 
