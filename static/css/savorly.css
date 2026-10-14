@@ -7,56 +7,58 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
 :root {
-  /* Unique Light Palette */
-  --bg-primary: #FAF9F5;        /* Crisp porcelain / Alabaster linen */
-  --bg-secondary: #F3EFE7;      /* Warm cardamom cream */
+  /* Unique Light Palette — Crisp Alabaster Porcelain with Frosted Silk */
+  --bg-primary: #FAF9FC;        /* Crisp radiant light porcelain */
+  --bg-secondary: #F3EFF8;      /* Delicate cardamom silk */
   --bg-card: #FFFFFF;           /* Crisp modern white card surface */
-  --bg-card-hover: #FCFBF8;
+  --bg-card-hover: #FFFFFF;
   --bg-surface: #FFFFFF;
 
-  --text-primary: #1E1A17;      /* Deep roasted charcoal espresso */
-  --text-secondary: #5C554E;    /* Warm stone slate */
-  --text-muted: #8E857C;
+  --text-primary: #181126;      /* Deep royal Mysore velvet indigo */
+  --text-secondary: #574D6B;    /* Refined amethyst slate */
+  --text-muted: #8B81A0;        /* Soft dusty lavender slate */
   --text-inverse: #FFFFFF;
 
-  /* Primary Brand Action — Warm Saffron Sunset / Terracotta Coral */
-  --action-primary: #E45738;    
-  --action-hover: #CF4425;      
-  --action-light: #FDF1ED;
-  --action-border: #F7D0C5;
+  /* Primary Brand Action — Electric Saffron Coral & Gourmet Sunset */
+  --action-primary: #FF461E;    
+  --action-hover: #E83610;      
+  --action-gradient: linear-gradient(135deg, #FF5520 0%, #FF1E56 60%, #FFA000 100%);
+  --action-light: #FFF2EE;
+  --action-border: #FFD4C8;
+  --action-shadow: rgba(255, 70, 30, 0.32);
 
   /* Spiced Herb & Botanical Accents */
-  --accent-mint: #0E8A61;       /* Fresh Curry Leaf / Mint Emerald */
-  --accent-mint-light: #E7F6F0;
-  --accent-mint-border: #B7E4D3;
+  --accent-mint: #00B377;       /* Fresh Curry Leaf / Radiant Mint Emerald */
+  --accent-mint-light: #E7FAF2;
+  --accent-mint-border: #99E5C8;
 
-  --accent-turmeric: #D97706;   /* Golden Haldi / Royal Turmeric */
-  --accent-turmeric-light: #FEF8EC;
-  --accent-turmeric-border: #FDE68A;
+  --accent-turmeric: #F59E0B;   /* Golden Haldi / Royal Amber */
+  --accent-turmeric-light: #FEF3C7;
+  --accent-turmeric-border: #FCD34D;
 
-  --accent-amethyst: #7C3AED;   /* Royal Cardamom / Orchid */
-  --accent-amethyst-light: #F3EFFC;
+  --accent-amethyst: #8B5CF6;   /* Mysore Royal Orchid / Cardamom Violet */
+  --accent-amethyst-light: #F5F3FF;
   --accent-amethyst-border: #DDD6FE;
 
-  --border-color: #E8DFD3;      /* Soft sand stone */
-  --border-light: #F2ECE3;
-  --border-dark: #D4C7B8;
+  --border-color: #EBE5F2;      /* Refined soft lilac stone */
+  --border-light: #F4F0F9;
+  --border-dark: #D8CEE4;
 
   /* Standard Indian Dietary Indicators */
-  --status-veg: #16A34A;
-  --status-veg-bg: #EAF7EE;
-  --status-nonveg: #DC2626;
-  --status-nonveg-bg: #FEECEB;
+  --status-veg: #00A86B;
+  --status-veg-bg: #E6F8F0;
+  --status-nonveg: #E11D48;
+  --status-nonveg-bg: #FFF1F3;
   --status-egg: #D97706;
   --status-egg-bg: #FEF3C7;
 
-  --status-success: #0E8A61;
-  --status-success-bg: #E7F6F0;
-  --status-warning: #D97706;
-  --status-warning-bg: #FEF8EC;
-  --status-error: #DC2626;
-  --status-error-bg: #FEECEB;
-  --status-info: #2563EB;
+  --status-success: #00B377;
+  --status-success-bg: #E7FAF2;
+  --status-warning: #F59E0B;
+  --status-warning-bg: #FEF3C7;
+  --status-error: #E11D48;
+  --status-error-bg: #FFF1F3;
+  --status-info: #3B82F6;
   --status-info-bg: #EFF6FF;
 
   /* Typography */
@@ -81,9 +83,9 @@
   --radius-lg: 20px;
   --radius-pill: 9999px;
 
-  --shadow-sm: 0 1px 3px rgba(30, 26, 23, 0.04), 0 1px 2px rgba(30, 26, 23, 0.02);
-  --shadow-md: 0 4px 14px rgba(30, 26, 23, 0.06), 0 1px 3px rgba(30, 26, 23, 0.03);
-  --shadow-lg: 0 12px 32px rgba(30, 26, 23, 0.08);
+  --shadow-sm: 0 2px 6px rgba(24, 17, 38, 0.04), 0 1px 2px rgba(24, 17, 38, 0.02);
+  --shadow-md: 0 6px 20px rgba(24, 17, 38, 0.07), 0 2px 6px rgba(24, 17, 38, 0.04);
+  --shadow-lg: 0 16px 36px rgba(24, 17, 38, 0.1);
 
   --transition-fast: 0.15s ease;
   --transition-normal: 0.25s ease;
@@ -159,12 +161,14 @@ a:hover {
 
 /* Global Navigation */
 .navbar {
-  background-color: rgba(250, 249, 245, 0.96);
+  background-color: rgba(250, 249, 252, 0.94);
   border-bottom: 1px solid var(--border-color);
   position: sticky;
   top: 0;
   z-index: 100;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 2px 12px rgba(24, 17, 38, 0.03);
 }
 
 .navbar-inner {
@@ -189,72 +193,128 @@ a:hover {
 .brand-symbol {
   width: 32px;
   height: 32px;
-  background-color: var(--action-primary);
+  background: var(--action-gradient);
   color: var(--text-inverse);
   border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.05rem;
-  box-shadow: 0 2px 6px rgba(228, 87, 56, 0.25);
+  box-shadow: 0 4px 12px var(--action-shadow);
 }
 
 /* Bangalore Location Picker Pill & Detect Location Toggle (Zomato/Swiggy style) */
 .location-bar-wrapper {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .location-picker-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0.45rem 0.9rem;
+  gap: 8px;
+  padding: 0.45rem 1rem;
   background-color: var(--bg-card);
-  border: 1px solid var(--border-color);
+  border: 1.5px solid var(--border-color);
   border-radius: var(--radius-pill);
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-primary);
   cursor: pointer;
   transition: all var(--transition-fast);
+  box-shadow: 0 2px 8px rgba(24, 17, 38, 0.04);
 }
 
 .location-picker-btn:hover {
   border-color: var(--action-primary);
   background-color: var(--action-light);
   color: var(--action-primary);
+  transform: translateY(-1px);
+}
+
+.location-picker-btn.pulse-updated {
+  animation: locationPulseHighlight 1.5s ease-out;
+}
+
+@keyframes locationPulseHighlight {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 70, 30, 0.7);
+    border-color: var(--action-primary);
+    transform: scale(1.04);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(255, 70, 30, 0);
+  }
+  100% {
+    box-shadow: 0 2px 8px rgba(24, 17, 38, 0.04);
+    transform: scale(1);
+  }
+}
+
+.location-pulse-dot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--status-success);
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 0 0 0 rgba(0, 179, 119, 0.7);
+  animation: radarDot 2s infinite;
+}
+
+@keyframes radarDot {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(0, 179, 119, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(0, 179, 119, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(0, 179, 119, 0);
+  }
 }
 
 .location-detect-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0.45rem 0.85rem;
+  padding: 0.45rem 0.95rem;
   background-color: var(--action-light);
-  border: 1px solid var(--action-primary);
+  border: 1.5px solid var(--action-primary);
   border-radius: var(--radius-pill);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.825rem;
+  font-weight: 800;
   color: var(--action-primary);
   cursor: pointer;
   transition: all var(--transition-fast);
+  box-shadow: 0 2px 8px rgba(255, 70, 30, 0.12);
 }
 
 .location-detect-btn:hover {
-  background-color: var(--action-primary);
+  background: var(--action-gradient);
   color: #FFFFFF;
-  box-shadow: 0 2px 8px rgba(228, 87, 56, 0.3);
+  border-color: transparent;
+  box-shadow: 0 4px 14px var(--action-shadow);
+  transform: translateY(-1px);
 }
 
 .location-detect-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
+}
+
+.location-detect-btn.locating {
+  background: var(--action-gradient);
+  color: #FFFFFF;
+  border-color: transparent;
+  box-shadow: 0 0 0 4px rgba(255, 70, 30, 0.25);
 }
 
 .gps-spinner {
   display: inline-block;
-  animation: spinGps 0.8s linear infinite;
+  animation: spinGps 0.7s linear infinite;
 }
 
 @keyframes spinGps {
@@ -313,40 +373,43 @@ a:hover {
 }
 
 .btn-primary {
-  background-color: var(--action-primary);
-  color: var(--text-inverse);
-  border-color: var(--action-primary);
-  box-shadow: 0 2px 8px rgba(228, 87, 56, 0.22);
+  background: var(--action-gradient);
+  color: #FFFFFF;
+  border: none;
+  box-shadow: 0 4px 14px var(--action-shadow);
 }
 
 .btn-primary:hover {
-  background-color: var(--action-hover);
-  border-color: var(--action-hover);
-  color: var(--text-inverse);
-  transform: translateY(-1px);
+  filter: brightness(1.06);
+  color: #FFFFFF;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px var(--action-shadow);
 }
 
 .btn-secondary {
   background-color: var(--bg-secondary);
   color: var(--text-primary);
-  border-color: var(--border-color);
+  border: 1.5px solid var(--border-color);
 }
 
 .btn-secondary:hover {
-  background-color: #ECE5DA;
+  background-color: #ECE5F5;
+  border-color: var(--border-dark);
   color: var(--text-primary);
+  transform: translateY(-1px);
 }
 
 .btn-outline {
   background-color: transparent;
   color: var(--text-primary);
-  border-color: var(--border-color);
+  border: 1.5px solid var(--border-color);
 }
 
 .btn-outline:hover {
   border-color: var(--action-primary);
   color: var(--action-primary);
   background-color: var(--action-light);
+  transform: translateY(-1px);
 }
 
 .btn-sm {
@@ -583,7 +646,9 @@ a:hover {
 /* Hero Section */
 .hero-section {
   padding: var(--space-3xl) 0 var(--space-2xl) 0;
-  background: linear-gradient(180deg, #F5EFE7 0%, var(--bg-primary) 100%);
+  background: radial-gradient(circle at 85% 15%, rgba(255, 70, 30, 0.08) 0%, transparent 45%), 
+              radial-gradient(circle at 10% 85%, rgba(139, 92, 246, 0.06) 0%, transparent 45%), 
+              linear-gradient(180deg, #F8F4FD 0%, var(--bg-primary) 100%);
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -705,15 +770,16 @@ a:hover {
 
 /* Zomato / Swiggy Style Rating Badge */
 .restaurant-rating {
-  background-color: #24963F;
+  background-color: var(--status-success);
   color: #FFFFFF;
-  padding: 0.2rem 0.5rem;
+  padding: 0.22rem 0.55rem;
   border-radius: 6px;
   font-size: 0.85rem;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  box-shadow: 0 2px 6px rgba(0, 179, 119, 0.22);
 }
 
 .restaurant-meta {
@@ -924,20 +990,20 @@ a:hover {
 /* Savorly Realtime Toast */
 .savorly-toast {
   position: fixed;
-  bottom: 30px;
-  right: 30px;
-  background-color: #1E1A17;
+  bottom: 28px;
+  right: 28px;
+  background-color: #181126;
   color: #FFFFFF;
-  padding: 0.85rem 1.35rem;
+  padding: 0.95rem 1.45rem;
   border-radius: var(--radius-md);
-  box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+  box-shadow: 0 16px 40px rgba(24, 17, 38, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
   gap: 12px;
-  z-index: 2000;
+  z-index: 9999;
   font-size: 0.95rem;
   font-weight: 600;
-  border-left: 4px solid var(--status-success);
+  border-left: 5px solid var(--status-success);
   animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

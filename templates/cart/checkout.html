@@ -26,6 +26,20 @@
             <span class="badge badge-primary">Step 1 of 2</span>
           </div>
 
+          <!-- Active Delivery Hub Banner -->
+          <div style="background: var(--action-light); border: 1.5px solid var(--action-border); border-radius: var(--radius-sm); padding: 0.75rem 1rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 1.3rem;">📍</span>
+              <div>
+                <span style="font-size: 0.72rem; font-weight: 700; color: var(--action-primary); text-transform: uppercase; letter-spacing: 0.05em; display: block;">Active Delivery Hub</span>
+                <strong id="checkoutActiveLocationDisplay" style="font-size: 0.95rem; color: var(--text-primary);">{{ customer_location|default:"Indiranagar, Bengaluru" }}</strong>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="deliverToSelectedHub()" style="font-size: 0.8rem; padding: 0.35rem 0.85rem;">
+              <span>🎯 Deliver to this Hub</span>
+            </button>
+          </div>
+
           {% if addresses %}
             <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem;">
               {% for addr in addresses %}
@@ -250,7 +264,32 @@ function fillAddressFromDetectedLocation(showNotice = true) {
   }
 }
 
+function deliverToSelectedHub() {
+  const newAddrRadio = document.querySelector('input[name="address_id"][value="new"]');
+  if (newAddrRadio) {
+    newAddrRadio.checked = true;
+  }
+  toggleNewAddressForm(true);
+  fillAddressFromDetectedLocation(true);
+}
+
+// React to location changes dynamically
+window.addEventListener('savorly:locationChanged', (e) => {
+  const details = e.detail;
+  const dispEl = document.getElementById('checkoutActiveLocationDisplay');
+  if (dispEl && details && details.name) {
+    dispEl.textContent = details.name;
+  }
+  fillAddressFromDetectedLocation(true);
+});
+
 document.addEventListener('DOMContentLoaded', () => {
+  const currentLoc = localStorage.getItem('savorly_blr_location');
+  const dispEl = document.getElementById('checkoutActiveLocationDisplay');
+  if (dispEl && currentLoc) {
+    dispEl.textContent = currentLoc;
+  }
+
   // If the new address form is visible and street is blank, pre-fill from location
   const streetInput = document.getElementById('id_street');
   if (streetInput && !streetInput.value) {
