@@ -17,12 +17,29 @@ def landing_view(request):
     trending_dishes = MenuItem.objects.filter(is_featured=True, is_available=True).select_related('restaurant', 'category')[:6]
     active_promos = Coupon.objects.filter(is_active=True)[:3]
 
+    # Swiggy-style circular dish logo carousel for landing page
+    quick_food_items = [
+        {'label': 'Biryani', 'image': '/media/dishes/biryani.jpg', 'query': 'Biryani'},
+        {'label': 'Burger', 'image': '/media/dishes/burger.jpg', 'query': 'Burger'},
+        {'label': 'Masala Dosa', 'image': '/media/dishes/dosa.jpg', 'query': 'Dosa'},
+        {'label': 'Pizza', 'image': '/media/dishes/pizza.jpg', 'query': 'Pizza'},
+        {'label': 'Idli & Vada', 'image': '/media/dishes/idli.jpg', 'query': 'Idli'},
+        {'label': 'Kebabs', 'image': '/media/dishes/tandoori.jpg', 'query': 'Chicken'},
+        {'label': 'Meals & Thali', 'image': '/media/dishes/thali.jpg', 'query': 'Meals'},
+        {'label': 'Desserts', 'image': '/media/dishes/dessert.jpg', 'query': 'Chocolate'},
+        {'label': 'Coffee & Shakes', 'image': '/media/dishes/coffee.jpg', 'query': 'Coffee'},
+        {'label': 'Pasta', 'image': '/media/dishes/pasta.jpg', 'query': 'Pasta'},
+        {'label': 'Croissants', 'image': '/media/dishes/almond_croissant.jpg', 'query': 'Croissant'},
+        {'label': 'Ramen', 'image': '/media/dishes/tori_paitan.jpg', 'query': 'Ramen'},
+    ]
+
     context = {
         'collections': collections,
         'featured_restaurants': featured_restaurants,
         'cuisines': cuisines,
         'trending_dishes': trending_dishes,
         'active_promos': active_promos,
+        'quick_food_items': quick_food_items,
     }
     return render(request, 'discovery/landing.html', context)
 

@@ -44,13 +44,25 @@
         </button>
       </form>
 
-      <!-- Quick Mood Tags -->
+      <!-- Quick Mood Chips with Food Logos -->
       <div style="display: flex; align-items: center; gap: 8px; margin-top: 1.25rem; flex-wrap: wrap;">
-        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Curated Moods:</span>
-        <a href="{% url 'restaurant_list' %}?collection=legendary-bengaluru-biryanis" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Legendary Biryanis</a>
-        <a href="{% url 'restaurant_list' %}?collection=heritage-tiffins-filter-kaapi" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Crispy Dosas &amp; Kaapi</a>
-        <a href="{% url 'restaurant_list' %}?dietary=VEG" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Pure Veg Heritage</a>
-        <a href="{% url 'restaurant_list' %}?collection=ice-cream-sundaes-desserts" class="badge" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);">Corner House DBC</a>
+        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Quick Picks:</span>
+        <a href="{% url 'restaurant_list' %}?q=Biryani" class="hero-mood-chip">
+          <img src="/media/dishes/biryani.jpg" alt="Biryani">
+          <span>Biryani</span>
+        </a>
+        <a href="{% url 'restaurant_list' %}?q=Burger" class="hero-mood-chip">
+          <img src="/media/dishes/burger.jpg" alt="Burger">
+          <span>Burgers</span>
+        </a>
+        <a href="{% url 'restaurant_list' %}?q=Dosa" class="hero-mood-chip">
+          <img src="/media/dishes/dosa.jpg" alt="Dosa">
+          <span>Dosa</span>
+        </a>
+        <a href="{% url 'restaurant_list' %}?q=Chocolate" class="hero-mood-chip">
+          <img src="/media/dishes/dessert.jpg" alt="Desserts">
+          <span>DBC &amp; Desserts</span>
+        </a>
       </div>
     </div>
 
@@ -86,6 +98,35 @@
     </div>
   </div>
 </section>
+
+<!-- Swiggy-Style Circular Food Item Logos Carousel ("What's on your mind?") -->
+{% if quick_food_items %}
+<section class="food-carousel-section" aria-label="Browse by Food Item">
+  <div class="container">
+    <div class="food-carousel-header">
+      <div>
+        <h2 style="font-size: 1.6rem; margin-bottom: 2px;">What's on your mind?</h2>
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Slide left or right to explore dishes</span>
+      </div>
+      <div class="food-carousel-controls">
+        <button type="button" id="foodCarouselPrev" class="carousel-arrow-btn" onclick="scrollFoodCarousel(-1)" aria-label="Slide food items left">&lsaquo;</button>
+        <button type="button" id="foodCarouselNext" class="carousel-arrow-btn" onclick="scrollFoodCarousel(1)" aria-label="Slide food items right">&rsaquo;</button>
+      </div>
+    </div>
+
+    <div class="food-carousel-track" id="foodCarouselTrack">
+      {% for item in quick_food_items %}
+        <a href="{% url 'restaurant_list' %}?q={{ item.query|urlencode }}" class="food-carousel-item">
+          <div class="food-logo-circle">
+            <img src="{{ item.image }}" alt="{{ item.label }}" loading="lazy">
+          </div>
+          <span class="food-logo-label">{{ item.label }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
 
 <!-- Curated Food Collections -->
 <section style="padding: var(--space-3xl) 0 var(--space-2xl) 0;">
@@ -228,4 +269,32 @@
   </div>
 </section>
 {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const foodTrack = document.getElementById('foodCarouselTrack');
+const foodPrevBtn = document.getElementById('foodCarouselPrev');
+const foodNextBtn = document.getElementById('foodCarouselNext');
+
+function updateCarouselButtons() {
+  if (!foodTrack || !foodPrevBtn || !foodNextBtn) return;
+  const maxScroll = foodTrack.scrollWidth - foodTrack.clientWidth;
+  foodPrevBtn.disabled = foodTrack.scrollLeft <= 4;
+  foodNextBtn.disabled = foodTrack.scrollLeft >= (maxScroll - 4);
+}
+
+function scrollFoodCarousel(direction) {
+  if (!foodTrack) return;
+  const step = Math.max(260, Math.floor(foodTrack.clientWidth * 0.72));
+  foodTrack.scrollBy({ left: direction * step, behavior: 'smooth' });
+}
+
+if (foodTrack) {
+  foodTrack.addEventListener('scroll', updateCarouselButtons, { passive: true });
+  window.addEventListener('resize', updateCarouselButtons);
+  document.addEventListener('DOMContentLoaded', updateCarouselButtons);
+  updateCarouselButtons();
+}
+</script>
 {% endblock %}
