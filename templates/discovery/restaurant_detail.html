@@ -23,7 +23,7 @@
 
     <div style="padding: var(--space-xl);">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1.5rem;">
-        <div style="flex: 1; min-width: 280px;">
+        <div style="flex: 1; min-width: 0;">
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem;">
             <span class="restaurant-rating">★ {{ restaurant.average_rating }}</span>
             <span style="font-size: 0.85rem; color: var(--text-secondary);">({{ restaurant.total_reviews }} verified reviews)</span>
@@ -47,16 +47,16 @@
         </div>
 
         <!-- Quick Delivery Metrics -->
-        <div style="display: flex; gap: 1.5rem; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem;">
+        <div class="restaurant-metrics-bar">
           <div style="text-align: center;">
             <span style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Est. Delivery</span>
             <span style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary);">{{ restaurant.delivery_estimate_display }}</span>
           </div>
-          <div style="border-left: 1px solid var(--border-color); padding-left: 1.5rem; text-align: center;">
+          <div class="restaurant-metric-divider">
             <span style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Delivery Fee</span>
             <span style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary);">₹{{ restaurant.base_delivery_fee }}</span>
           </div>
-          <div style="border-left: 1px solid var(--border-color); padding-left: 1.5rem; text-align: center;">
+          <div class="restaurant-metric-divider">
             <span style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Min. Order</span>
             <span style="font-weight: 700; font-size: 1.15rem; color: var(--text-primary);">₹{{ restaurant.minimum_order_amount }}</span>
           </div>
@@ -120,7 +120,7 @@
   {% endif %}
 
   <!-- Menu Layout: Categorized Menu & Sticky Sidebar -->
-  <div style="display: grid; grid-template-columns: 1fr 340px; gap: var(--space-2xl); align-items: start;">
+  <div class="split-layout-sidebar">
     
     <!-- Left Column: Menu Categories & Dish Cards -->
     <div>

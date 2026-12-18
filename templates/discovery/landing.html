@@ -19,7 +19,7 @@
       </p>
 
       <!-- Current Delivery Location Pill -->
-      <div style="display: inline-flex; align-items: center; gap: 8px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-pill); padding: 0.35rem 0.85rem; margin-bottom: 1.25rem;">
+      <div style="display: inline-flex; align-items: center; flex-wrap: wrap; max-width: 100%; gap: 8px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-pill); padding: 0.35rem 0.85rem; margin-bottom: 1.25rem;">
         <span style="font-size: 0.9rem;">📍</span>
         <span style="font-size: 0.85rem; color: var(--text-secondary);">Delivering to:</span>
         <strong id="landingLocationLabel" style="font-size: 0.85rem; color: var(--text-primary); cursor: pointer;" onclick="openModal('locationModal')">{{ customer_location|default:"Indiranagar, Bengaluru" }}</strong>

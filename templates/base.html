@@ -7,7 +7,7 @@
   <title>{% block title %}Feast N Fun — Good food. Beautifully delivered.{% endblock %}</title>
   <meta name="description" content="Feast N Fun is a premium food discovery and ordering platform connecting conscious eaters with artisanal kitchens and local dining gems.">
   
-  <link rel="stylesheet" href="{% static 'css/savorly.css' %}?v=6.2">
+  <link rel="stylesheet" href="{% static 'css/savorly.css' %}?v=7.0">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -15,28 +15,26 @@
   <!-- Navigation -->
   <header class="navbar">
     <div class="container navbar-inner">
-      <!-- Brand Logo & Bengaluru Location Bar -->
-      <div style="display: flex; align-items: center; gap: 1rem;">
-        <a href="{% url 'landing' %}" class="brand-logo" aria-label="Feast N Fun Homepage">
-          <span class="brand-symbol">✦</span>
-          <span>Feast N Fun</span>
-        </a>
+      <!-- Brand Logo -->
+      <a href="{% url 'landing' %}" class="brand-logo" aria-label="Feast N Fun Homepage">
+        <span class="brand-symbol">✦</span>
+        <span>Feast N Fun</span>
+      </a>
 
-        <!-- Location Selection & Auto-Detect Controls (Swiggy / Zomato style) -->
-        <div class="location-bar-wrapper">
-          <button type="button" class="location-picker-btn" id="navLocationPickerBtn" onclick="openModal('locationModal')" title="Click to view or change your delivery location">
-            <span class="location-pulse-dot" id="navGpsDot" title="Live GPS Connected"></span>
-            <span>📍</span>
-            <span id="currentLocationLabel" style="font-weight: 700;">{{ customer_location|default:"Indiranagar, Bengaluru" }}</span>
-            <span style="font-size: 0.65rem; color: var(--text-muted); margin-left: 2px;">▼</span>
-          </button>
-          
-          <button type="button" class="location-detect-btn" id="navDetectLocationBtn" onclick="detectUserLocation(true)" title="Auto-detect current location using GPS">
-            <span id="navDetectGpsSpinner" style="display: none;" class="gps-spinner">↻</span>
-            <span id="navDetectGpsIcon">🎯</span>
-            <span id="navDetectGpsText">Detect</span>
-          </button>
-        </div>
+      <!-- Location Selection & Auto-Detect Controls (Swiggy / Zomato style) -->
+      <div class="location-bar-wrapper">
+        <button type="button" class="location-picker-btn" id="navLocationPickerBtn" onclick="openModal('locationModal')" title="Click to view or change your delivery location">
+          <span class="location-pulse-dot" id="navGpsDot" title="Live GPS Connected"></span>
+          <span>📍</span>
+          <span id="currentLocationLabel" style="font-weight: 700;">{{ customer_location|default:"Indiranagar, Bengaluru" }}</span>
+          <span style="font-size: 0.65rem; color: var(--text-muted); margin-left: 2px;">▼</span>
+        </button>
+        
+        <button type="button" class="location-detect-btn" id="navDetectLocationBtn" onclick="detectUserLocation(true)" title="Auto-detect current location using GPS">
+          <span id="navDetectGpsSpinner" style="display: none;" class="gps-spinner">↻</span>
+          <span id="navDetectGpsIcon">🎯</span>
+          <span id="navDetectGpsText">Detect</span>
+        </button>
       </div>
 
       <!-- Main Navigation Links -->
@@ -75,7 +73,10 @@
           </div>
         {% else %}
           <a href="{% url 'login' %}" class="btn btn-outline btn-sm">Sign In</a>
-          <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Join Feast N Fun</a>
+          <a href="{% url 'register' %}" class="btn btn-primary btn-sm">
+            <span class="nav-cta-long">Join Feast N Fun</span>
+            <span class="nav-cta-short">Join</span>
+          </a>
         {% endif %}
       </div>
     </div>
@@ -281,7 +282,7 @@
     </div>
   </div>
 
-  <script src="{% static 'js/savorly.js' %}?v=6.2"></script>
+  <script src="{% static 'js/savorly.js' %}?v=7.0"></script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>
