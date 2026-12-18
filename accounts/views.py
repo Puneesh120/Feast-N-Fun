@@ -63,7 +63,12 @@ def register_view(request):
         first_name = request.POST.get('first_name', '').strip()
         last_name = request.POST.get('last_name', '').strip()
         phone_number = request.POST.get('phone_number', '').strip()
-        role = request.POST.get('role', User.Role.CUSTOMER)
+        requested_role = request.POST.get('role', User.Role.CUSTOMER).strip()
+        allowed_public_roles = {User.Role.CUSTOMER, User.Role.DELIVERY_PARTNER}
+        if requested_role not in allowed_public_roles:
+            messages.error(request, "Public signup is only allowed for Customer or Delivery Partner accounts.")
+            return render(request, 'accounts/register.html')
+        role = requested_role
 
         if User.objects.filter(username__iexact=username).exists():
             messages.error(request, "Username is already taken.")
@@ -98,17 +103,16 @@ def register_view(request):
                 user=user,
                 vehicle_type=vehicle_type,
                 license_number=license_num,
-                is_approved=True,  # Auto-approved in demo for instant testing
-                is_available=True
+                is_approved=False,  # Requires Platform Admin verification before claiming deliveries
+                is_available=False
             )
 
         login(request, user)
-        messages.success(request, f"Welcome to Feast N Fun, {user.first_name or user.username}!")
-
-        if role == User.Role.RESTAURANT_STAFF:
-            return redirect('restaurant_portal_dashboard')
-        elif role == User.Role.DELIVERY_PARTNER:
+        if role == User.Role.DELIVERY_PARTNER:
+            messages.info(request, "Account created! An administrator will verify your license details before you can claim runs.")
             return redirect('delivery_portal_dashboard')
+
+        messages.success(request, f"Welcome to Feast N Fun, {user.first_name or user.username}!")
         return redirect('landing')
 
     return render(request, 'accounts/register.html')
@@ -148,7 +152,7 @@ def add_address_view(request):
         phone_number = request.POST.get('phone_number')
         street = request.POST.get('street_address')
         landmark = request.POST.get('landmark', '')
-        city = request.POST.get('city', 'Metropolis')
+        city = request.POST.get('city', 'Bengaluru')
         postal_code = request.POST.get('postal_code')
         instructions = request.POST.get('delivery_instructions', '')
         is_default = request.POST.get('is_default') == 'on'
@@ -189,4 +193,7 @@ def toggle_favorite_view(request, restaurant_id):
         FavoriteRestaurant.objects.create(user=request.user, restaurant=restaurant)
         messages.success(request, f"Saved '{restaurant.name}' to your favorites.")
 
-    return redirect(request.META.get('HTTP_REFERER', 'restaurant_detail', slug=restaurant.slug))
+    referer = request.META.get('HTTP_REFERER')
+    if referer:
+        return redirect(referer)
+    return redirect('restaurant_detail', slug=restaurant.slug)

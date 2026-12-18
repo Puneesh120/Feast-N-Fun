@@ -64,6 +64,14 @@
           <span>DBC &amp; Desserts</span>
         </a>
       </div>
+      {% if recent_searches %}
+        <div style="display: flex; align-items: center; gap: 6px; margin-top: 0.75rem; flex-wrap: wrap; font-size: 0.8rem;">
+          <span style="color: var(--text-muted); font-weight: 600;">Recent Searches:</span>
+          {% for term in recent_searches %}
+            <a href="{% url 'restaurant_list' %}?q={{ term|urlencode }}" class="badge" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary); font-weight: 600;">🕒 {{ term }}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
     </div>
 
     <!-- Editorial Visual Graphic with Real Food Photography -->
@@ -159,6 +167,33 @@
     </div>
   </div>
 </section>
+
+{% if recently_viewed %}
+<!-- Recently Viewed Kitchens -->
+<section style="padding: var(--space-xl) 0 0 0;">
+  <div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-md);">
+      <h2 style="font-size: 1.45rem;">Recently Viewed Kitchens</h2>
+      <span style="font-size: 0.82rem; color: var(--text-muted);">Jump back in</span>
+    </div>
+    <div class="food-carousel-track" style="padding-bottom: var(--space-md);">
+      {% for r in recently_viewed %}
+        <a href="{% url 'restaurant_detail' r.slug %}" style="flex: 0 0 210px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; scroll-snap-align: start; text-decoration: none;">
+          <div style="height: 92px; background: var(--bg-secondary);">
+            {% if r.cover_image %}
+              <img src="{{ r.cover_image.url }}" alt="{{ r.name }}" style="width: 100%; height: 100%; object-fit: cover;">
+            {% endif %}
+          </div>
+          <div style="padding: 0.65rem 0.8rem;">
+            <strong style="display: block; font-size: 0.92rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ r.name }}</strong>
+            <span style="font-size: 0.78rem; color: var(--text-secondary);">★ {{ r.average_rating }} &bull; {{ r.delivery_estimate_display }}</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
 
 <!-- Featured Restaurants Grid with Food Photography -->
 <section style="padding: var(--space-2xl) 0 var(--space-3xl) 0; background-color: var(--bg-secondary);">
@@ -259,8 +294,10 @@
     <div style="background-color: var(--bg-card); border: 1px dashed var(--action-primary); border-radius: var(--radius-lg); padding: var(--space-xl); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
       <div>
         <span class="badge badge-primary" style="margin-bottom: 0.4rem;">FEAST N FUN SPECIAL OFFERS</span>
-        <h3 style="font-size: 1.4rem;">Discover dining with exclusive culinary savings.</h3>
-        <p style="font-size: 0.95rem;">Use code <strong style="color: var(--action-primary); letter-spacing: 0.05em;">SAVOR20</strong> for 20% off on your discovery orders.</p>
+        <h3 style="font-size: 1.4rem;">Discover Bengaluru dining with exclusive savings.</h3>
+        {% with promo=active_promos.first %}
+          <p style="font-size: 0.95rem;">Use code <strong style="color: var(--action-primary); letter-spacing: 0.05em;">{{ promo.code }}</strong> — {{ promo.title }} (plus Free Delivery on ₹499+ orders).</p>
+        {% endwith %}
       </div>
       <a href="{% url 'restaurant_list' %}" class="btn btn-primary">
         Redeem Offer

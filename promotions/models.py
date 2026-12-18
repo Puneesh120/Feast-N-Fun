@@ -72,4 +72,4 @@ class CouponRedemption(TimeStampedModel):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"{self.user.username} redeemed {self.coupon.code} for -${self.discount_applied}"
+        return f"{self.user.username} redeemed {self.coupon.code} for -₹{self.discount_applied}"

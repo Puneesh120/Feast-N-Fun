@@ -54,6 +54,30 @@ class DeliveryService:
 
     @classmethod
     @transaction.atomic
+    def confirm_arrived_at_kitchen(cls, assignment, partner_user):
+        if assignment.partner != partner_user and not partner_user.is_admin_role():
+            raise ValidationError("You are not authorized for this assignment.")
+        if assignment.status != DeliveryAssignment.Status.ACCEPTED:
+            raise ValidationError("Assignment must be in Accepted state to mark arrived at kitchen.")
+        assignment.mark_arrived_at_kitchen()
+        rest = assignment.order.restaurant
+        DeliveryLocationUpdate.objects.create(
+            assignment=assignment,
+            latitude=rest.latitude or Decimal('12.971600'),
+            longitude=rest.longitude or Decimal('77.594600'),
+        )
+        Notification.objects.create(
+            recipient=assignment.order.customer,
+            title="Captain at Restaurant",
+            message=f"Captain {partner_user.first_name or partner_user.username} has arrived at {rest.name} to collect your order.",
+            notification_type=Notification.NotificationType.DELIVERY_ALERT,
+            related_order=assignment.order,
+            link_url=f"/orders/{assignment.order.id}/track/"
+        )
+        return assignment
+
+    @classmethod
+    @transaction.atomic
     def confirm_pickup(cls, assignment, partner_user):
         if assignment.partner != partner_user and not partner_user.is_admin_role():
             raise ValidationError("You are not authorized for this assignment.")
@@ -68,11 +92,18 @@ class DeliveryService:
 
     @classmethod
     @transaction.atomic
-    def confirm_delivery(cls, assignment, partner_user, notes=""):
+    def confirm_delivery(cls, assignment, partner_user, notes="", delivery_pin=None):
         if assignment.partner != partner_user and not partner_user.is_admin_role():
             raise ValidationError("You are not authorized for this assignment.")
-        assignment.confirm_delivered(notes=notes)
         order = assignment.order
+        if delivery_pin is not None and order.delivery_pin:
+            if str(delivery_pin).strip() != str(order.delivery_pin).strip():
+                raise ValidationError("Invalid 4-digit customer delivery PIN. Please confirm the PIN with the customer.")
+        assignment.confirm_delivered(notes=notes)
+        profile = getattr(partner_user, 'delivery_profile', None)
+        if profile:
+            profile.total_deliveries += 1
+            profile.save(update_fields=['total_deliveries', 'updated_at'])
         DeliveryLocationUpdate.objects.create(
             assignment=assignment,
             latitude=order.delivery_latitude or Decimal('12.978400'),

@@ -13,9 +13,14 @@
       <p>Control dish availability, in-stock states, and menu pricing.</p>
     </div>
 
-    <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addDishModal')">
-      + Add New Dish
-    </button>
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="openModal('addCategoryModal')">
+        + New Category
+      </button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addDishModal')">
+        + Add New Dish
+      </button>
+    </div>
   </div>
 
   {% for category in categories %}
@@ -41,14 +46,24 @@
               <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px;">{{ item.description|truncatewords:16 }}</p>
             </div>
 
-            <!-- Availability Toggle Action -->
-            <form action="{% url 'restaurant_portal_menu' %}" method="POST">
-              {% csrf_token %}
-              <input type="hidden" name="toggle_dish_id" value="{{ item.id }}">
-              <button type="submit" class="btn {% if item.is_available %}btn-outline{% else %}btn-primary{% endif %} btn-sm">
-                {% if item.is_available %}Mark Sold Out{% else %}Mark Available{% endif %}
+            <!-- Availability, Edit & Delete Actions -->
+            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center;">
+              <form action="{% url 'restaurant_portal_menu' %}" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="toggle_dish_id" value="{{ item.id }}">
+                <button type="submit" class="btn {% if item.is_available %}btn-outline{% else %}btn-primary{% endif %} btn-sm">
+                  {% if item.is_available %}Mark Sold Out{% else %}Mark Available{% endif %}
+                </button>
+              </form>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openEditDishModal('{{ item.id }}', '{{ item.name|escapejs }}', '{{ item.description|escapejs }}', '{{ item.base_price }}', '{{ item.preparation_time_minutes }}', '{{ item.dietary_type }}')">
+                ✎ Edit
               </button>
-            </form>
+              <form action="{% url 'restaurant_portal_menu' %}" method="POST" onsubmit="return confirm('Delete {{ item.name|escapejs }} from menu?');">
+                {% csrf_token %}
+                <input type="hidden" name="delete_dish_id" value="{{ item.id }}">
+                <button type="submit" class="btn btn-outline btn-sm" style="color: var(--status-error);">Delete</button>
+              </form>
+            </div>
           </div>
         {% endfor %}
       </div>
@@ -65,7 +80,7 @@
       <button type="button" data-close-modal style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
     </div>
 
-    <form action="{% url 'restaurant_portal_menu' %}" method="POST">
+    <form action="{% url 'restaurant_portal_menu' %}" method="POST" enctype="multipart/form-data">
       {% csrf_token %}
       <input type="hidden" name="create_dish" value="1">
 
@@ -91,7 +106,7 @@
       <div class="grid-3">
         <div class="form-group">
           <label class="form-label" for="dishPrice">Price (₹)</label>
-          <input type="number" step="0.50" name="base_price" id="dishPrice" value="18.00" class="form-control" required>
+          <input type="number" step="0.50" name="base_price" id="dishPrice" value="220.00" class="form-control" required>
         </div>
         <div class="form-group">
           <label class="form-label" for="dishPrep">Prep Time (mins)</label>
@@ -107,10 +122,94 @@
         </div>
       </div>
 
+      <div class="form-group">
+        <label class="form-label" for="dishImg">Dish Photo (Optional, max 5MB)</label>
+        <input type="file" name="image" id="dishImg" accept="image/*" class="form-control">
+      </div>
+
       <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
         Add Dish to Menu
       </button>
     </form>
   </div>
 </div>
+
+<!-- Add Category Modal -->
+<div id="addCategoryModal" class="modal-overlay">
+  <div class="modal-box">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h3 style="font-size: 1.25rem;">Create Menu Category</h3>
+      <button type="button" data-close-modal style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+    </div>
+    <form action="{% url 'restaurant_portal_menu' %}" method="POST">
+      {% csrf_token %}
+      <input type="hidden" name="create_category" value="1">
+      <div class="form-group">
+        <label class="form-label" for="catNameInput">Category Name</label>
+        <input type="text" name="category_name" id="catNameInput" class="form-control" placeholder="e.g. Signature Combos" required>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%;">Create Category</button>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Dish Modal -->
+<div id="editDishModal" class="modal-overlay">
+  <div class="modal-box">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h3 style="font-size: 1.25rem;">Edit Dish</h3>
+      <button type="button" data-close-modal style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+    </div>
+    <form action="{% url 'restaurant_portal_menu' %}" method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="edit_dish_id" id="editDishId" value="">
+      <div class="form-group">
+        <label class="form-label" for="editDishName">Dish Name</label>
+        <input type="text" name="name" id="editDishName" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="editDishDesc">Description</label>
+        <textarea name="description" id="editDishDesc" class="form-control" rows="2" required></textarea>
+      </div>
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label" for="editDishPrice">Price (₹)</label>
+          <input type="number" step="0.50" name="base_price" id="editDishPrice" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editDishPrep">Prep (mins)</label>
+          <input type="number" name="prep_time" id="editDishPrep" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editDishDiet">Diet</label>
+          <select name="dietary_type" id="editDishDiet" class="form-select">
+            <option value="VEG">Vegetarian</option>
+            <option value="NON_VEG">Non-Vegetarian</option>
+            <option value="EGG">Contains Egg</option>
+            <option value="VEGAN">100% Vegan</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="editDishImg">Replace Photo (Optional)</label>
+        <input type="file" name="image" id="editDishImg" accept="image/*" class="form-control">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.75rem;">Save Changes</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openEditDishModal(id, name, desc, price, prep, diet) {
+  document.getElementById('editDishId').value = id;
+  document.getElementById('editDishName').value = name;
+  document.getElementById('editDishDesc').value = desc;
+  document.getElementById('editDishPrice').value = price;
+  document.getElementById('editDishPrep').value = prep;
+  document.getElementById('editDishDiet').value = diet;
+  openModal('editDishModal');
+}
+</script>
 {% endblock %}

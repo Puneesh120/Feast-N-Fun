@@ -80,6 +80,29 @@
           </div>
         </div>
 
+        <!-- Delivery Captain Tipping (Swiggy / Zomato style) -->
+        <div class="card" style="background-color: var(--bg-card);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+            <div>
+              <h4 style="font-size: 1.05rem; margin: 0;">🛵 Tip Your Delivery Captain</h4>
+              <span style="font-size: 0.82rem; color: var(--text-secondary);">100% of your tip goes directly to the rider braving Bengaluru traffic.</span>
+            </div>
+            {% if totals.delivery_tip > 0 %}
+              <span class="badge badge-veg">+₹{{ totals.delivery_tip }} Added</span>
+            {% endif %}
+          </div>
+
+          <form action="{% url 'set_delivery_tip' %}" method="POST" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem;">
+            {% csrf_token %}
+            <button type="submit" name="delivery_tip" value="20" class="btn {% if totals.delivery_tip == 20 %}btn-primary{% else %}btn-outline{% endif %} btn-sm">₹20</button>
+            <button type="submit" name="delivery_tip" value="30" class="btn {% if totals.delivery_tip == 30 %}btn-primary{% else %}btn-outline{% endif %} btn-sm">₹30 (Most Popular)</button>
+            <button type="submit" name="delivery_tip" value="50" class="btn {% if totals.delivery_tip == 50 %}btn-primary{% else %}btn-outline{% endif %} btn-sm">₹50</button>
+            {% if totals.delivery_tip > 0 %}
+              <button type="submit" name="delivery_tip" value="0" class="btn btn-secondary btn-sm">No Tip</button>
+            {% endif %}
+          </form>
+        </div>
+
         <!-- Coupon Application Section (Swiggy / Zomato style) -->
         <div class="card" style="background-color: var(--bg-card);">
           <h4 style="font-size: 1.05rem; margin-bottom: 0.75rem;">Promotions &amp; Vouchers</h4>
@@ -162,6 +185,13 @@
               <span>₹{{ totals.tax_amount }}</span>
             </div>
 
+            {% if totals.delivery_tip > 0 %}
+              <div style="display: flex; justify-content: space-between;">
+                <span style="color: var(--text-secondary);">Captain Tip</span>
+                <span>₹{{ totals.delivery_tip }}</span>
+              </div>
+            {% endif %}
+
             {% if totals.discount_amount > 0 %}
               <div style="display: flex; justify-content: space-between; color: var(--status-success); font-weight: 600;">
                 <span>Voucher Discount</span>
@@ -174,6 +204,16 @@
               <span style="color: var(--action-primary);">₹{{ totals.final_total }}</span>
             </div>
           </div>
+
+          {% if totals.delivery_fee > 0 %}
+            <div style="background: var(--action-light); border: 1px dashed var(--action-primary); border-radius: var(--radius-sm); padding: 0.55rem 0.75rem; font-size: 0.8rem; color: var(--action-primary); font-weight: 600; margin-bottom: 1rem;">
+              🚚 Free Delivery on orders ₹499+ (currently at ₹{{ totals.subtotal }})
+            </div>
+          {% else %}
+            <div style="background: var(--status-success-bg); border-radius: var(--radius-sm); padding: 0.55rem 0.75rem; font-size: 0.8rem; color: var(--status-success); font-weight: 700; margin-bottom: 1rem;">
+              🎉 You unlocked FREE delivery!
+            </div>
+          {% endif %}
 
           <!-- Minimum Order Check -->
           {% if totals.subtotal < cart.restaurant.minimum_order_amount %}

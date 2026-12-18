@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}Ticket #{{ ticket.id }} — Feast N Fun Support{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 820px; padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+  <a href="{% url 'support_center' %}" class="btn btn-outline btn-sm" style="margin-bottom: 1rem;">&larr; Support Center</a>
+
+  <div class="card" style="background: var(--bg-card); margin-bottom: var(--space-lg);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1rem;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span class="badge badge-primary">Ticket #{{ ticket.id }}</span>
+          <span class="badge badge-veg">{{ ticket.get_status_display }}</span>
+          <span class="badge" style="background: var(--bg-secondary);">{{ ticket.get_priority_display }} Priority</span>
+        </div>
+        <h1 style="font-size: 1.65rem; margin-top: 0.4rem;">{{ ticket.subject }}</h1>
+        {% if ticket.order %}
+          <span style="font-size: 0.85rem; color: var(--text-secondary);">
+            Linked to <a href="{% url 'order_tracking' ticket.order.id %}">Order #{{ ticket.order.order_number }}</a> ({{ ticket.order.restaurant.name }})
+          </span>
+        {% endif %}
+      </div>
+
+      {% if is_platform_admin %}
+        <form action="{% url 'support_ticket_detail' ticket.id %}" method="POST" style="display: flex; gap: 0.5rem; align-items: center;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_status">
+          <select name="status" class="form-select" style="padding: 0.35rem 0.65rem; font-size: 0.85rem;">
+            {% for val, label in statuses %}
+              <option value="{{ val }}" {% if ticket.status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-primary btn-sm">Update</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <p style="font-size: 0.95rem; color: var(--text-primary); background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-light);">
+      {{ ticket.description }}
+    </p>
+  </div>
+
+  <!-- Conversation Thread -->
+  <div class="card" style="background: var(--bg-card);">
+    <h3 style="font-size: 1.15rem; margin-bottom: 1rem;">Conversation History</h3>
+    <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem;">
+      {% for msg in thread %}
+        <div style="padding: 0.85rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: {% if msg.sender.is_admin_role %}var(--action-light){% else %}var(--bg-surface){% endif %};">
+          <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">
+            <strong>{{ msg.sender.first_name|default:msg.sender.username }} {% if msg.sender.is_admin_role %}(Feast N Fun Care){% endif %}</strong>
+            <span>{{ msg.created_at|date:"M d, H:i" }}</span>
+          </div>
+          <div style="font-size: 0.92rem; color: var(--text-primary);">{{ msg.message }}</div>
+        </div>
+      {% empty %}
+        <p style="font-size: 0.88rem; color: var(--text-muted);">No replies yet. Add a message below.</p>
+      {% endfor %}
+    </div>
+
+    <form action="{% url 'support_ticket_detail' ticket.id %}" method="POST" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reply">
+      <input type="text" name="message" class="form-control" placeholder="Write a message to Feast N Fun Support..." style="flex: 1; min-width: 220px;" required>
+      <button type="submit" class="btn btn-primary btn-sm">Send Reply &rarr;</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

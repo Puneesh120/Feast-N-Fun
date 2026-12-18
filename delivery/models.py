@@ -27,10 +27,11 @@ class DeliveryAssignment(TimeStampedModel):
     status = models.CharField(max_length=25, choices=Status.choices, default=Status.UNASSIGNED, db_index=True)
     
     # Financial payout for courier
-    partner_fee = models.DecimalField(max_digits=6, decimal_places=2, default=3.50)
+    partner_fee = models.DecimalField(max_digits=6, decimal_places=2, default=35.00)
 
     # Lifecycle Timestamps
     claimed_at = models.DateTimeField(null=True, blank=True)
+    arrived_at_kitchen_at = models.DateTimeField(null=True, blank=True)
     picked_up_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
 
@@ -46,6 +47,11 @@ class DeliveryAssignment(TimeStampedModel):
         self.status = self.Status.ACCEPTED
         self.claimed_at = timezone.now()
         self.save(update_fields=['partner', 'status', 'claimed_at', 'updated_at'])
+
+    def mark_arrived_at_kitchen(self):
+        self.status = self.Status.ARRIVED_AT_KITCHEN
+        self.arrived_at_kitchen_at = timezone.now()
+        self.save(update_fields=['status', 'arrived_at_kitchen_at', 'updated_at'])
 
     def confirm_pickup(self):
         self.status = self.Status.PICKED_UP

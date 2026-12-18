@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Help &amp; Support — Feast N Fun{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+  <div style="margin-bottom: var(--space-xl);">
+    <span class="badge badge-primary">Feast N Fun Care</span>
+    <h1 style="font-size: 2.15rem; margin-top: 0.35rem;">Help &amp; Order Support</h1>
+    <p>Report missing items, late deliveries, payment queries, or general questions.</p>
+  </div>
+
+  <div class="split-layout-sidebar">
+    <!-- Left: Existing Tickets -->
+    <div class="card" style="background: var(--bg-card);">
+      <h2 style="font-size: 1.25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        Your Support Requests ({{ tickets|length }})
+      </h2>
+
+      {% if tickets %}
+        <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+          {% for ticket in tickets %}
+            <div style="padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-surface); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+              <div>
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <strong>#{{ ticket.id }} &bull; {{ ticket.subject }}</strong>
+                  <span class="badge {% if ticket.status == 'RESOLVED' or ticket.status == 'CLOSED' %}badge-veg{% else %}badge-primary{% endif %}" style="font-size: 0.7rem;">
+                    {{ ticket.get_status_display }}
+                  </span>
+                </div>
+                <div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 4px;">
+                  {% if ticket.order %}Order #{{ ticket.order.order_number }} &bull; {% endif %}
+                  Priority: {{ ticket.get_priority_display }} &bull; {{ ticket.created_at|date:"M d, H:i" }}
+                </div>
+              </div>
+              <a href="{% url 'support_ticket_detail' ticket.id %}" class="btn btn-outline btn-sm">Open Chat &rarr;</a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="font-size: 0.92rem; color: var(--text-secondary);">No support tickets yet. Need help with an order? Raise a request on the right.</p>
+      {% endif %}
+    </div>
+
+    <!-- Right: Raise New Ticket -->
+    <div class="card sticky-panel" style="background: var(--bg-card); position: sticky; top: 96px;">
+      <h3 style="font-size: 1.2rem; margin-bottom: 1rem;">Raise a Help Request</h3>
+      <form action="{% url 'support_center' %}" method="POST">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label class="form-label" for="id_order">Related Order (Optional)</label>
+          <select name="order_id" id="id_order" class="form-select">
+            <option value="">General Enquiry / Account</option>
+            {% for ord in recent_orders %}
+              <option value="{{ ord.id }}">#{{ ord.order_number }} — {{ ord.restaurant.name }} (₹{{ ord.final_total }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="id_subject">Issue Summary</label>
+          <input type="text" name="subject" id="id_subject" class="form-control" placeholder="e.g. Missing item or Delayed delivery" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="id_priority">Priority</label>
+          <select name="priority" id="id_priority" class="form-select">
+            {% for val, label in priorities %}
+              <option value="{{ val }}" {% if val == 'MEDIUM' %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="id_desc">Details</label>
+          <textarea name="description" id="id_desc" rows="4" class="form-control" placeholder="Tell us what happened so we can resolve it quickly..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Support Ticket &rarr;</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Notifications — Feast N Fun{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 820px; padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--space-xl); flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <span class="badge badge-primary">Live Updates</span>
+      <h1 style="font-size: 2rem; margin-top: 0.35rem;">Notifications ({{ unread_count }} unread)</h1>
+      <p>Order updates, courier arrivals, refund confirmations, and support replies.</p>
+    </div>
+
+    {% if unread_count > 0 %}
+      <form action="{% url 'notification_list' %}" method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="mark_all_read">
+        <button type="submit" class="btn btn-secondary btn-sm">✓ Mark All Read</button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if notifications %}
+    <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+      {% for notif in notifications %}
+        <div class="card" style="background-color: {% if not notif.is_read %}var(--bg-surface){% else %}var(--bg-card){% endif %}; border-left: 4px solid {% if not notif.is_read %}var(--action-primary){% else %}var(--border-color){% endif %}; padding: 1.1rem 1.25rem;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 220px;">
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.25rem; flex-wrap: wrap;">
+                <span class="badge badge-primary" style="font-size: 0.7rem;">{{ notif.get_notification_type_display }}</span>
+                {% if not notif.is_read %}
+                  <span class="badge badge-veg" style="font-size: 0.68rem;">NEW</span>
+                {% endif %}
+                <span style="font-size: 0.78rem; color: var(--text-muted);">{{ notif.created_at|timesince }} ago</span>
+              </div>
+              <h3 style="font-size: 1.05rem; margin-bottom: 0.25rem;">{{ notif.title }}</h3>
+              <p style="font-size: 0.9rem; color: var(--text-secondary);">{{ notif.message }}</p>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              {% if notif.link_url or not notif.is_read %}
+                <form action="{% url 'notification_list' %}" method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="mark_read">
+                  <input type="hidden" name="notification_id" value="{{ notif.id }}">
+                  <button type="submit" class="btn btn-outline btn-sm">
+                    {% if notif.link_url %}View &rarr;{% else %}Mark Read{% endif %}
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="text-align: center; padding: 3rem; background: var(--bg-card);">
+      <span style="font-size: 2.5rem; display: block; margin-bottom: 0.75rem;">🔔</span>
+      <h3>All caught up!</h3>
+      <p>Order updates, courier alerts, and refunds will appear here automatically.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

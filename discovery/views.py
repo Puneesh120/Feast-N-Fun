@@ -1,3 +1,4 @@
+import math
 from urllib.parse import urlencode
 from django.shortcuts import render, get_object_or_404
 from django.db.models import Q, Exists, OuterRef
@@ -6,6 +7,40 @@ from menu.models import MenuItem, MenuCategory
 from discovery.models import FoodCollection, SearchHistory
 from promotions.models import Coupon
 from reviews.models import Review
+
+BENGALURU_HUB_COORDS = {
+    'indiranagar': (12.9784, 77.6408),
+    'koramangala': (12.9352, 77.6245),
+    'basavanagudi': (12.9406, 77.5738),
+    'jayanagar': (12.9299, 77.5824),
+    'mg road': (12.9756, 77.6066),
+    'lavelle road': (12.9716, 77.5960),
+    'whitefield': (12.9698, 77.7500),
+    'hsr layout': (12.9121, 77.6446),
+    'jp nagar': (12.9063, 77.5857),
+    'bellandur': (12.9279, 77.6762),
+    'electronic city': (12.8452, 77.6602),
+    'malleshwaram': (13.0055, 77.5692),
+}
+
+
+def _resolve_hub_coords(location_str):
+    loc = (location_str or '').lower()
+    for key, coords in BENGALURU_HUB_COORDS.items():
+        if key in loc:
+            return coords
+    return (12.9716, 77.5946)
+
+
+def _haversine_km(lat1, lng1, lat2, lng2):
+    if lat1 is None or lng1 is None or lat2 is None or lng2 is None:
+        return 3.2
+    r = 6371.0
+    p1, p2 = math.radians(float(lat1)), math.radians(float(lat2))
+    dp = math.radians(float(lat2) - float(lat1))
+    dl = math.radians(float(lng2) - float(lng1))
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(2 * r * math.asin(math.sqrt(a)), 1)
 
 
 COLLECTION_DISH_KEYWORDS = {
@@ -58,6 +93,19 @@ def landing_view(request):
         {'label': 'Ramen', 'image': '/media/dishes/tori_paitan.jpg', 'query': 'Ramen'},
     ]
 
+    # Recently viewed restaurants from session
+    recent_ids = request.session.get('recently_viewed_restaurants', [])
+    recently_viewed = []
+    if recent_ids:
+        by_id = {r.id: r for r in Restaurant.objects.filter(id__in=recent_ids, is_active=True).prefetch_related('cuisines')}
+        recently_viewed = [by_id[rid] for rid in recent_ids if rid in by_id]
+
+    recent_searches = []
+    if request.user.is_authenticated:
+        recent_searches = list(
+            SearchHistory.objects.filter(user=request.user).values_list('query_text', flat=True).distinct()[:6]
+        )
+
     context = {
         'collections': collections,
         'featured_restaurants': featured_restaurants,
@@ -65,6 +113,8 @@ def landing_view(request):
         'trending_dishes': trending_dishes,
         'active_promos': active_promos,
         'quick_food_items': quick_food_items,
+        'recently_viewed': recently_viewed,
+        'recent_searches': recent_searches,
     }
     return render(request, 'discovery/landing.html', context)
 
@@ -143,11 +193,14 @@ def restaurant_list_view(request):
         queryset = queryset.order_by('has_non_veg', '-is_featured', '-average_rating') if dietary == 'VEG' else queryset.order_by('-is_featured', '-average_rating')
 
     restaurants_list = list(queryset)
+    user_loc = request.session.get('customer_location') or request.COOKIES.get('savorly_location') or 'Indiranagar, Bengaluru'
+    u_lat, u_lng = _resolve_hub_coords(user_loc)
 
-    # Build strict rolling dishes strip per restaurant matching active section/filter
+    # Build strict rolling dishes strip per restaurant + compute Haversine distance
     section_keywords = COLLECTION_DISH_KEYWORDS.get(collection_slug, [])
     for rest in restaurants_list:
         rest.is_pure_veg = not rest.has_non_veg
+        rest.distance_km = _haversine_km(u_lat, u_lng, rest.latitude, rest.longitude)
         dishes_qs = rest.menu_items.filter(is_available=True).select_related('category')
 
         if dietary == 'VEG':
@@ -168,6 +221,9 @@ def restaurant_list_view(request):
                 dishes_qs = matching_sec
 
         rest.rolling_dishes = list(dishes_qs.order_by('-is_chef_special', '-is_featured', 'base_price'))
+
+    if sort == 'nearest':
+        restaurants_list.sort(key=lambda r: (r.distance_km, -float(r.average_rating)))
 
     # Build preserved query suffix for links into restaurant_detail
     detail_params = {}
@@ -259,6 +315,32 @@ def restaurant_detail_view(request, slug):
 
     active_collection = FoodCollection.objects.filter(slug=collection_slug).first() if collection_slug else None
 
+    # Track recently viewed restaurant in session
+    recent_ids = [rid for rid in request.session.get('recently_viewed_restaurants', []) if rid != restaurant.id]
+    recent_ids.insert(0, restaurant.id)
+    request.session['recently_viewed_restaurants'] = recent_ids[:6]
+
+    # Map current cart item quantities per dish so menu displays live -/+ steppers
+    from cart.models import Cart
+    cart = None
+    if request.user.is_authenticated:
+        cart = Cart.objects.filter(user=request.user).prefetch_related('items').first()
+    elif request.session.session_key:
+        cart = Cart.objects.filter(session_key=request.session.session_key, user__isnull=True).prefetch_related('items').first()
+
+    cart_item_map = {}
+    if cart and cart.restaurant_id == restaurant.id:
+        for ci in cart.items.all():
+            if ci.item_id not in cart_item_map:
+                cart_item_map[ci.item_id] = {'qty': 0, 'cart_item_id': ci.id}
+            cart_item_map[ci.item_id]['qty'] += ci.quantity
+
+    for cat in filtered_categories:
+        for item in cat.filtered_items:
+            info = cart_item_map.get(item.id)
+            item.cart_qty = info['qty'] if info else 0
+            item.cart_item_id = info['cart_item_id'] if info else None
+
     context = {
         'restaurant': restaurant,
         'is_pure_veg_kitchen': is_pure_veg_kitchen,
@@ -269,5 +351,6 @@ def restaurant_detail_view(request, slug):
         'dietary_filter': dietary_filter or 'ALL',
         'collection_slug': collection_slug,
         'active_collection': active_collection,
+        'cart_item_map': cart_item_map,
     }
     return render(request, 'discovery/restaurant_detail.html', context)

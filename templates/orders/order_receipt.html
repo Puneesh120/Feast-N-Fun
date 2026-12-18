@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}GST Tax Invoice #{{ order.order_number }} — Feast N Fun{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 760px; padding-top: var(--space-2xl); padding-bottom: var(--space-3xl);">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+    <a href="{% url 'order_tracking' order.id %}" class="btn btn-outline btn-sm">&larr; Back to Order</a>
+    <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">🖨️ Print / Save PDF Invoice</button>
+  </div>
+
+  <div class="card" style="background: #FFFFFF; border: 1.5px solid var(--border-color); padding: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <div style="font-weight: 800; font-size: 1.4rem; color: var(--action-primary);">✦ Feast N Fun</div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);">Tax Invoice / Supply Receipt &bull; GSTIN: 29AABCF1234N1Z5</div>
+      </div>
+      <div style="text-align: right;">
+        <strong style="font-size: 1.05rem;">Invoice #{{ order.order_number }}</strong>
+        <div style="font-size: 0.82rem; color: var(--text-secondary);">Date: {{ order.created_at|date:"d M Y, H:i" }}</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 1.5rem; font-size: 0.88rem;">
+      <div>
+        <strong style="text-transform: uppercase; font-size: 0.72rem; color: var(--text-muted); display: block;">Kitchen Partner</strong>
+        <strong>{{ order.restaurant.name }}</strong>
+        <div style="color: var(--text-secondary);">{{ order.restaurant.street_address }}, {{ order.restaurant.city }}</div>
+      </div>
+      <div>
+        <strong style="text-transform: uppercase; font-size: 0.72rem; color: var(--text-muted); display: block;">Billed &amp; Delivered To</strong>
+        <strong>{{ order.recipient_name }}</strong> ({{ order.recipient_phone }})
+        <div style="color: var(--text-secondary);">{{ order.delivery_street }}, {{ order.delivery_city }} - {{ order.delivery_postal_code }}</div>
+      </div>
+    </div>
+
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 1.5px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase;">
+          <th style="padding: 0.5rem 0;">Dish &amp; Add-ons</th>
+          <th style="padding: 0.5rem 0; text-align: center;">Qty</th>
+          <th style="padding: 0.5rem 0; text-align: right;">Unit</th>
+          <th style="padding: 0.5rem 0; text-align: right;">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in order.items.all %}
+          <tr style="border-bottom: 1px solid var(--border-light);">
+            <td style="padding: 0.65rem 0;">
+              <strong>{{ item.item_name_snapshot }}</strong>
+              {% if item.variant_name_snapshot %} ({{ item.variant_name_snapshot }}){% endif %}
+              {% if item.addons.exists %}
+                <div style="font-size: 0.78rem; color: var(--text-muted);">
+                  {% for ad in item.addons.all %}+ {{ ad.addon_name_snapshot }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </td>
+            <td style="padding: 0.65rem 0; text-align: center;">{{ item.quantity }}</td>
+            <td style="padding: 0.65rem 0; text-align: right;">₹{{ item.unit_price_snapshot }}</td>
+            <td style="padding: 0.65rem 0; text-align: right;">₹{{ item.line_total_snapshot }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div style="max-width: 340px; margin-left: auto; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem;">
+      <div style="display: flex; justify-content: space-between;"><span>Item Subtotal</span><span>₹{{ order.subtotal }}</span></div>
+      <div style="display: flex; justify-content: space-between;"><span>Packaging</span><span>₹{{ order.packaging_charge }}</span></div>
+      <div style="display: flex; justify-content: space-between;"><span>Delivery Fee</span><span>{% if order.delivery_fee == 0 %}FREE{% else %}₹{{ order.delivery_fee }}{% endif %}</span></div>
+      <div style="display: flex; justify-content: space-between;"><span>GST (5%)</span><span>₹{{ order.tax_amount }}</span></div>
+      {% if order.delivery_tip > 0 %}
+        <div style="display: flex; justify-content: space-between;"><span>Captain Tip</span><span>₹{{ order.delivery_tip }}</span></div>
+      {% endif %}
+      {% if order.discount_amount > 0 %}
+        <div style="display: flex; justify-content: space-between; color: var(--status-success);"><span>Coupon ({{ order.coupon_code_snapshot }})</span><span>-₹{{ order.discount_amount }}</span></div>
+      {% endif %}
+      <div style="display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 800; border-top: 2px solid var(--border-color); padding-top: 0.5rem; margin-top: 0.25rem;">
+        <span>Grand Total</span>
+        <span style="color: var(--action-primary);">₹{{ order.final_total }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -124,8 +124,18 @@
     
     <!-- Left Column: Menu Categories & Dish Cards -->
     <div>
+      {% if categories|length > 1 %}
+        <div style="display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.65rem; margin-bottom: var(--space-lg); scrollbar-width: none;">
+          {% for cat in categories %}
+            <a href="#cat-{{ cat.id }}" class="filter-pill-btn" style="white-space: nowrap; font-size: 0.8rem;">
+              {{ cat.name }} ({{ cat.filtered_items|length }})
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
       {% for category in categories %}
-        <section class="menu-category-section" style="margin-bottom: var(--space-2xl);">
+        <section id="cat-{{ category.id }}" class="menu-category-section" style="margin-bottom: var(--space-2xl);">
           <div style="margin-bottom: var(--space-lg); border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: baseline;">
             <h2>{{ category.name }}</h2>
             <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">{{ category.filtered_items|length }} items</span>
@@ -167,17 +177,29 @@
                 {% endif %}
               </div>
 
-              <div class="menu-item-actions">
-                <button 
-                  type="button" 
-                  class="btn-dish-add"
-                  onclick="openDishModal('{{ item.id }}', '{{ item.name|escapejs }}', '{{ item.base_price }}', '{{ item.description|escapejs }}', [{% for v in item.variants.all %}{'id': '{{ v.id }}', 'name': '{{ v.name|escapejs }}', 'modifier': '{{ v.price_modifier }}'}{% if not forloop.last %},{% endif %}{% endfor %}], [{% for g in item.addon_groups.all %}{'group_name': '{{ g.name|escapejs }}', 'addons': [{% for a in g.addons.all %}{'id': '{{ a.id }}', 'name': '{{ a.name|escapejs }}', 'price': '{{ a.price }}'}{% if not forloop.last %},{% endif %}{% endfor %}]}{% if not forloop.last %},{% endif %}{% endfor %}])"
-                >
-                  <span>ADD</span>
-                  {% if item.variants.exists or item.addon_groups.exists %}
-                    <span class="customisable-text">Customisable</span>
+              <div class="menu-item-actions" id="dishAction-{{ item.id }}">
+                {% if not item.variants.exists and not item.addon_groups.exists %}
+                  {% if item.cart_qty > 0 and item.cart_item_id %}
+                    <div class="ajax-qty-stepper" data-item-id="{{ item.id }}" data-cart-item-id="{{ item.cart_item_id }}" style="display: inline-flex; align-items: center; gap: 8px; background: var(--action-primary); color: #FFF; border-radius: var(--radius-sm); padding: 0.35rem 0.65rem; font-weight: 800; box-shadow: 0 3px 10px var(--action-shadow);">
+                      <button type="button" onclick="ajaxStepCartItem({{ item.id }}, {{ item.cart_item_id }}, 'decrease')" style="background: none; border: none; color: #FFF; font-weight: 800; cursor: pointer; font-size: 1rem;">−</button>
+                      <span class="stepper-qty">{{ item.cart_qty }}</span>
+                      <button type="button" onclick="ajaxStepCartItem({{ item.id }}, {{ item.cart_item_id }}, 'increase')" style="background: none; border: none; color: #FFF; font-weight: 800; cursor: pointer; font-size: 1rem;">+</button>
+                    </div>
+                  {% else %}
+                    <button type="button" class="btn-dish-add" onclick="ajaxQuickAdd({{ item.id }})">
+                      <span>ADD</span>
+                    </button>
                   {% endif %}
-                </button>
+                {% else %}
+                  <button 
+                    type="button" 
+                    class="btn-dish-add"
+                    onclick="openDishModal('{{ item.id }}', '{{ item.name|escapejs }}', '{{ item.base_price }}', '{{ item.description|escapejs }}', [{% for v in item.variants.all %}{'id': '{{ v.id }}', 'name': '{{ v.name|escapejs }}', 'modifier': '{{ v.price_modifier }}'}{% if not forloop.last %},{% endif %}{% endfor %}], [{% for g in item.addon_groups.all %}{'group_name': '{{ g.name|escapejs }}', 'addons': [{% for a in g.addons.all %}{'id': '{{ a.id }}', 'name': '{{ a.name|escapejs }}', 'price': '{{ a.price }}'}{% if not forloop.last %},{% endif %}{% endfor %}]}{% if not forloop.last %},{% endif %}{% endfor %}])"
+                  >
+                    <span>ADD{% if item.cart_qty > 0 %} ({{ item.cart_qty }}){% endif %}</span>
+                    <span class="customisable-text">Customisable</span>
+                  </button>
+                {% endif %}
               </div>
             </div>
           {% endfor %}
@@ -457,6 +479,95 @@ function filterMenuItems() {
   const emptyNotice = document.getElementById('noDishesFoundNotice');
   if (emptyNotice) {
     emptyNotice.style.display = (totalVisible === 0) ? 'block' : 'none';
+  }
+}
+
+function getCsrfToken() {
+  return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+}
+
+function syncCartBadges(count, subtotal) {
+  const navBtn = document.getElementById('cartNavBtn');
+  if (navBtn) {
+    navBtn.innerHTML = count > 0
+      ? `<span>🛒 Cart</span><span class="badge badge-primary" style="margin-left: 4px;">${count}</span>`
+      : `<span>🛒 Cart</span>`;
+  }
+  let floatBar = document.getElementById('floatingCartBar');
+  if (count > 0) {
+    if (!floatBar) {
+      floatBar = document.createElement('aside');
+      floatBar.id = 'floatingCartBar';
+      floatBar.className = 'floating-cart-bar';
+      document.body.appendChild(floatBar);
+    }
+    floatBar.innerHTML = `
+      <div class="floating-cart-content">
+        <div class="floating-cart-info">
+          <span>🛒 ${count} item${count === 1 ? '' : 's'}</span>
+          <span class="floating-cart-divider">&bull;</span>
+          <span>₹${subtotal}</span>
+        </div>
+        <a href="{% url 'cart_view' %}" class="floating-cart-action">
+          <span>View Cart</span><span>&rarr;</span>
+        </a>
+      </div>`;
+    floatBar.style.display = 'block';
+  } else if (floatBar) {
+    floatBar.style.display = 'none';
+  }
+}
+
+function renderDishStepper(itemId, cartItemId, qty) {
+  const box = document.getElementById(`dishAction-${itemId}`);
+  if (!box) return;
+  if (qty > 0 && cartItemId) {
+    box.innerHTML = `
+      <div class="ajax-qty-stepper" style="display: inline-flex; align-items: center; gap: 8px; background: var(--action-primary); color: #FFF; border-radius: var(--radius-sm); padding: 0.35rem 0.65rem; font-weight: 800; box-shadow: 0 3px 10px var(--action-shadow);">
+        <button type="button" onclick="ajaxStepCartItem(${itemId}, ${cartItemId}, 'decrease')" style="background: none; border: none; color: #FFF; font-weight: 800; cursor: pointer; font-size: 1rem;">−</button>
+        <span class="stepper-qty">${qty}</span>
+        <button type="button" onclick="ajaxStepCartItem(${itemId}, ${cartItemId}, 'increase')" style="background: none; border: none; color: #FFF; font-weight: 800; cursor: pointer; font-size: 1rem;">+</button>
+      </div>`;
+  } else {
+    box.innerHTML = `<button type="button" class="btn-dish-add" onclick="ajaxQuickAdd(${itemId})"><span>ADD</span></button>`;
+  }
+}
+
+async function ajaxQuickAdd(itemId) {
+  const body = new URLSearchParams({ item_id: itemId, quantity: 1 });
+  const resp = await fetch("{% url 'add_to_cart' %}", {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'X-CSRFToken': getCsrfToken(),
+      'X-Requested-With': 'XMLHttpRequest'
+    },
+    body: body.toString()
+  });
+  const data = await resp.json();
+  if (!resp.ok || !data.success) {
+    alert(data.error || 'Could not add item to cart.');
+    return;
+  }
+  renderDishStepper(itemId, data.cart_item_id, data.item_qty);
+  syncCartBadges(data.cart_item_count, data.cart_subtotal);
+}
+
+async function ajaxStepCartItem(itemId, cartItemId, action) {
+  const body = new URLSearchParams({ action });
+  const resp = await fetch(`/cart/items/${cartItemId}/update/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'X-CSRFToken': getCsrfToken(),
+      'X-Requested-With': 'XMLHttpRequest'
+    },
+    body: body.toString()
+  });
+  const data = await resp.json();
+  if (resp.ok && data.success) {
+    renderDishStepper(itemId, cartItemId, data.new_qty);
+    syncCartBadges(data.cart_item_count, data.cart_subtotal);
   }
 }
 </script>

@@ -12,6 +12,7 @@ urlpatterns = [
     path('restaurants/', api_views.ApiRestaurantListView.as_view(), name='api_restaurants'),
     path('restaurants/<int:pk>/', api_views.ApiRestaurantDetailView.as_view(), name='api_restaurant_detail'),
     path('restaurants/<int:pk>/menu/', api_views.ApiRestaurantMenuView.as_view(), name='api_restaurant_menu'),
+    path('search/', api_views.ApiSearchView.as_view(), name='api_search'),
     path('collections/', api_views.ApiCollectionsView.as_view(), name='api_collections'),
 
     # Cart

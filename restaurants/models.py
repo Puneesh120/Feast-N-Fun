@@ -57,6 +57,7 @@ class Restaurant(TimeStampedModel):
     minimum_order_amount = models.DecimalField(max_digits=8, decimal_places=2, default=99.00)
     base_delivery_fee = models.DecimalField(max_digits=6, decimal_places=2, default=35.00)
     packaging_fee = models.DecimalField(max_digits=6, decimal_places=2, default=15.00)
+    commission_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=15.00, help_text="Platform commission %")
 
     # Status & Metrics
     is_active = models.BooleanField(default=True, help_text="Platform visibility status")

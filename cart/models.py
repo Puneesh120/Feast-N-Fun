@@ -1,4 +1,5 @@
 from decimal import Decimal
+from django.conf import settings
 from django.db import models
 from core.models import TimeStampedModel
 from accounts.models import User
@@ -11,6 +12,7 @@ class Cart(TimeStampedModel):
     session_key = models.CharField(max_length=64, blank=True, null=True, db_index=True)
     restaurant = models.ForeignKey(Restaurant, on_delete=models.SET_NULL, null=True, blank=True, related_name='active_carts')
     applied_coupon_code = models.CharField(max_length=50, blank=True)
+    delivery_tip = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
 
     class Meta:
         ordering = ['-updated_at']
@@ -36,7 +38,8 @@ class Cart(TimeStampedModel):
     def delivery_fee(self):
         if not self.restaurant or self.total_items == 0:
             return Decimal('0.00')
-        if self.subtotal >= Decimal('45.00'):
+        free_threshold = Decimal(str(getattr(settings, 'SAVORLY_FREE_DELIVERY_THRESHOLD', '499.00')))
+        if self.subtotal >= free_threshold:
             return Decimal('0.00')
         return Decimal(str(self.restaurant.base_delivery_fee))
 
@@ -75,7 +78,7 @@ class CartItem(TimeStampedModel):
         return (self.unit_price * self.quantity).quantize(Decimal('0.01'))
 
     def __str__(self):
-        return f"{self.quantity}x {self.item.name} (${self.line_total})"
+        return f"{self.quantity}x {self.item.name} (₹{self.line_total})"
 
 
 class CartItemAddOn(TimeStampedModel):

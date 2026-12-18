@@ -44,9 +44,11 @@ class Order(TimeStampedModel):
     delivery_fee = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
     tax_amount = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
     discount_amount = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
+    delivery_tip = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
     final_total = models.DecimalField(max_digits=10, decimal_places=2)
 
-    # Coupon info
+    # Handover Security & Coupon info
+    delivery_pin = models.CharField(max_length=6, blank=True)
     coupon_code_snapshot = models.CharField(max_length=50, blank=True)
 
     # Timing
@@ -66,7 +68,10 @@ class Order(TimeStampedModel):
         if not self.order_number:
             date_prefix = timezone.now().strftime('%Y%m%d')
             unique_part = uuid.uuid4().hex[:6].upper()
-            self.order_number = f"SAV-{date_prefix}-{unique_part}"
+            self.order_number = f"FNF-{date_prefix}-{unique_part}"
+        if not self.delivery_pin:
+            import secrets
+            self.delivery_pin = f"{secrets.randbelow(9000) + 1000}"
         super().save(*args, **kwargs)
 
     @property
@@ -93,7 +98,7 @@ class Order(TimeStampedModel):
         )
 
     def __str__(self):
-        return f"{self.order_number} - {self.get_status_display()} (${self.final_total})"
+        return f"{self.order_number} - {self.get_status_display()} (₹{self.final_total})"
 
 
 class OrderItem(TimeStampedModel):
@@ -107,7 +112,7 @@ class OrderItem(TimeStampedModel):
     special_instructions = models.CharField(max_length=255, blank=True)
 
     def __str__(self):
-        return f"{self.quantity}x {self.item_name_snapshot} (${self.line_total_snapshot})"
+        return f"{self.quantity}x {self.item_name_snapshot} (₹{self.line_total_snapshot})"
 
 
 class OrderItemAddOn(TimeStampedModel):
@@ -116,7 +121,7 @@ class OrderItemAddOn(TimeStampedModel):
     price_snapshot = models.DecimalField(max_digits=6, decimal_places=2)
 
     def __str__(self):
-        return f"+ {self.addon_name_snapshot} (${self.price_snapshot})"
+        return f"+ {self.addon_name_snapshot} (₹{self.price_snapshot})"
 
 
 class OrderStatusHistory(TimeStampedModel):

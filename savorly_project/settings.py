@@ -4,6 +4,7 @@ Savorly - Premium Food Delivery Platform
 """
 
 import os
+from decimal import Decimal
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -85,13 +86,28 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'savorly_project.wsgi.application'
 
-# Database
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# Database (Supports PostgreSQL via DATABASE_URL in production, SQLite locally)
+DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
+if DATABASE_URL and DATABASE_URL.startswith(('postgres://', 'postgresql://')):
+    from urllib.parse import urlparse
+    parsed = urlparse(DATABASE_URL)
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': parsed.path.lstrip('/'),
+            'USER': parsed.username or '',
+            'PASSWORD': parsed.password or '',
+            'HOST': parsed.hostname or 'localhost',
+            'PORT': str(parsed.port or 5432),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -145,6 +161,14 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticatedOrReadOnly',
     ],
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '120/min',
+        'user': '300/min',
+    },
 }
 
 # DRF Spectacular OpenAPI documentation settings
@@ -156,12 +180,22 @@ SPECTACULAR_SETTINGS = {
     'COMPONENT_SPLIT_REQUEST': True,
 }
 
-# Email Backend (Console backend for dev/test)
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+# Email Backend (Configurable via SMTP env vars in production; console fallback locally)
+EMAIL_BACKEND = os.getenv('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Feast N Fun <noreply@feastnfun.in>')
 
-# Savorly Platform Configuration
-SAVORLY_DEFAULT_CURRENCY = 'USD'
-SAVORLY_DEFAULT_TAX_RATE = 0.05  # 5% default food service tax
-SAVORLY_DEFAULT_PLATFORM_FEE = 1.50
-SAVORLY_DEFAULT_DELIVERY_BASE_FEE = 2.99
-SAVORLY_FREE_DELIVERY_THRESHOLD = 45.00
+# Production Security Hardening when DEBUG=False
+if not DEBUG:
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'True') == 'True'
+    CSRF_COOKIE_SECURE = os.getenv('CSRF_COOKIE_SECURE', 'True') == 'True'
+    SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'False') == 'True'
+    X_FRAME_OPTIONS = 'DENY'
+
+# Feast N Fun Platform Configuration (INR)
+SAVORLY_DEFAULT_CURRENCY = os.getenv('SAVORLY_DEFAULT_CURRENCY', 'INR')
+SAVORLY_DEFAULT_TAX_RATE = Decimal('0.05')  # 5% GST food service tax
+SAVORLY_DEFAULT_PLATFORM_FEE = Decimal('10.00')
+SAVORLY_DEFAULT_DELIVERY_BASE_FEE = Decimal('35.00')
+SAVORLY_FREE_DELIVERY_THRESHOLD = Decimal(os.getenv('SAVORLY_FREE_DELIVERY_THRESHOLD', '499.00'))

@@ -115,6 +115,12 @@
 
             <div class="form-group">
               <label class="form-label" for="id_instructions">Gate Code / Delivery Instructions (Optional)</label>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 0.5rem;">
+                <button type="button" class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); cursor: pointer;" onclick="addInstrChip('Leave at door (No-contact)')">🚪 Leave at door</button>
+                <button type="button" class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); cursor: pointer;" onclick="addInstrChip('Avoid ringing doorbell')">🔕 Avoid bell</button>
+                <button type="button" class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); cursor: pointer;" onclick="addInstrChip('Leave with apartment security')">🛡️ Leave with security</button>
+                <button type="button" class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); cursor: pointer;" onclick="addInstrChip('Call upon arrival')">📞 Call on arrival</button>
+              </div>
               <input type="text" name="delivery_instructions" id="id_instructions" placeholder="e.g. Leave with security / Ring bell on 4th floor" class="form-control">
             </div>
           </div>
@@ -216,6 +222,12 @@
               <span style="color: var(--text-secondary);">Tax</span>
               <span>₹{{ totals.tax_amount }}</span>
             </div>
+            {% if totals.delivery_tip > 0 %}
+              <div style="display: flex; justify-content: space-between;">
+                <span style="color: var(--text-secondary);">Captain Tip</span>
+                <span>₹{{ totals.delivery_tip }}</span>
+              </div>
+            {% endif %}
             {% if totals.discount_amount > 0 %}
               <div style="display: flex; justify-content: space-between; color: var(--status-success); font-weight: 600;">
                 <span>Discount ({{ cart.applied_coupon_code }})</span>
@@ -266,6 +278,12 @@ function toggleNewAddressForm(isNew) {
   if (form) {
     form.style.display = isNew ? 'block' : 'none';
   }
+}
+
+function addInstrChip(text) {
+  const el = document.getElementById('id_instructions');
+  if (!el) return;
+  el.value = el.value.trim() ? `${el.value.trim()}, ${text}` : text;
 }
 
 function fillAddressFromDetectedLocation(showNotice = true) {

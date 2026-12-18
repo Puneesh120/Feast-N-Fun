@@ -59,18 +59,29 @@
       </div>
     {% endif %}
 
-    <!-- Real-time Polling Notice -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; font-size: 0.85rem; color: var(--text-muted);">
-      <span id="livePulseIndicator">🟢 Live updates active &bull; auto-refreshing</span>
-      {% if can_cancel %}
-        <form action="{% url 'cancel_order' order.id %}" method="POST" onsubmit="return confirm('Are you sure you want to cancel this order?');">
-          {% csrf_token %}
-          <input type="hidden" name="cancellation_reason" value="Customer requested cancellation before kitchen prep">
-          <button type="submit" class="btn btn-outline btn-sm" style="color: var(--status-error); border-color: var(--border-color);">
-            Cancel Order
-          </button>
-        </form>
-      {% endif %}
+    <!-- Real-time Polling Notice & Quick Order Actions -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; font-size: 0.85rem; color: var(--text-muted); flex-wrap: wrap; gap: 0.75rem;">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span id="livePulseIndicator">🟢 Live updates active &bull; auto-refreshing</span>
+        {% if order.delivery_pin and order.status != 'CANCELLED' and order.status != 'REJECTED' and order.status != 'DELIVERED' %}
+          <span class="badge badge-primary" style="font-size: 0.82rem; padding: 0.3rem 0.7rem;" title="Share this 4-digit PIN with your courier at the doorstep">
+            🔐 Handover PIN: <strong>{{ order.delivery_pin }}</strong>
+          </span>
+        {% endif %}
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="{% url 'order_receipt' order.id %}" class="btn btn-secondary btn-sm">🧾 GST Receipt</a>
+        <a href="{% url 'support_center' %}" class="btn btn-outline btn-sm">💬 Help</a>
+        {% if can_cancel %}
+          <form action="{% url 'cancel_order' order.id %}" method="POST" onsubmit="return confirm('Are you sure you want to cancel this order?');">
+            {% csrf_token %}
+            <input type="hidden" name="cancellation_reason" value="Customer requested cancellation before kitchen prep">
+            <button type="submit" class="btn btn-outline btn-sm" style="color: var(--status-error); border-color: var(--border-color);">
+              Cancel Order
+            </button>
+          </form>
+        {% endif %}
+      </div>
     </div>
   </div>
 

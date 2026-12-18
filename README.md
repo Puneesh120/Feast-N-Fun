@@ -1,148 +1,78 @@
-# Savorly — Premium Food Delivery Platform
+# Feast N Fun — Bengaluru Food Delivery Platform
 
 > *"Good food. Beautifully delivered."*
 
-Savorly is a full-stack, editorial-grade food discovery and delivery web application built with **Python 3.14 / Django 6** and **Django REST Framework**.
+Feast N Fun is a full-stack food discovery, ordering, and live delivery platform built with **Python / Django** and **Django REST Framework**, featuring Bengaluru culinary institutions, INR (`₹`) pricing, strict dietary section isolation, Swiggy/Zomato-inspired UX, and multi-role portals.
 
 ---
 
-## ✦ System Architecture & Design Philosophy
+## ✦ Design System & Identity
 
-Savorly features a warm, editorial visual identity inspired by high-end dining journals and hospitality platforms:
-- **Primary Background**: Rich ivory (`#FFFDF8`)
-- **Secondary Background**: Warm beige (`#F3EBDD`)
-- **Card Background**: Soft cream (`#FAF6EF`)
-- **Primary Text**: Deep espresso (`#382D25`)
-- **Primary Action (CTA)**: Sage green (`#66745A`), Dark olive on hover (`#515F47`)
-- **Borders**: Soft sand (`#E5DACA`)
-- **Typography**: Headings in *Plus Jakarta Sans*, accents in *DM Serif Display*, body and form controls in *Inter*.
-
-```mermaid
-flowchart LR
-    A[Customer Experience<br/>Browse, Cart & Track] --> M[Core Services & FSM]
-    B[Restaurant Portal<br/>Kitchen Orders & Menu] --> M
-    C[Courier Fleet<br/>Claim & Deliver] --> M
-    D[Platform Admin<br/>Ops Hub & Django Admin] --> M
-    M --> DB[(Relational DB<br/>Snapshots & Decimals)]
-```
+- **Palette**: Alabaster Porcelain (`#FAF9FC`), Cardamom Silk (`#F3EFF8`), Pure White Cards (`#FFFFFF`), Velvet Indigo text (`#181126`), Saffron Coral CTAs (`#FF461E`)
+- **Typography**: Headings in *Plus Jakarta Sans*, editorial display in *DM Serif Display*, UI/body in *Inter*
+- **Responsive Design**: Full mobile (`390px`) and desktop layouts with sticky navigation, circular dish carousels, and rolling dish strips
 
 ---
 
-## ✦ Core User Groups & Portals
+## ✦ Core User Portals & Features
 
-1. **Customers (`/`, `/restaurants/`, `/cart/`, `/orders/`)**:
-   - Curated food collections (*Comfort Food Favorites*, *Fresh and Feel-Good*, *Under 30 Minutes*, *Local Gems*, *Weekend Indulgence*).
-   - In-menu search, dietary badges (`VEG`, `NON_VEG`, `VEGAN`), preparation estimates, and calorie indicators.
-   - Interactive dish customization modal (portion variants and add-on groups with dynamic price calculation).
-   - Persistent shopping cart enforcing a **single-restaurant cart policy** and full server-side pricing recalculation.
-   - Step-by-step checkout with saved address management, voucher validation, and payment method selection.
-   - Live order progression tracking (`Placed` → `Confirmed` → `In Kitchen` → `Ready for Courier` → `Out for Delivery` → `Delivered`) with polling and cancellation/review capabilities.
+1. **Customers (`/`, `/restaurants/`, `/cart/`, `/checkout/`, `/orders/`)**:
+   - GPS-assisted neighborhood selector across Bengaluru with **Haversine distance & "Nearest to Me"** sorting.
+   - Swipeable *"What's on your mind?"* food category carousel, rolling dish strips on every kitchen card, **Recently Viewed Kitchens**, and **Recent Searches**.
+   - Strict dietary filtering (**Pure Veg Only** excludes non-veg/egg kitchens; **Non-Veg Only** isolates non-veg items).
+   - AJAX in-place **`ADD` / `− qty +`** steppers, interactive variant & add-on customization modal, delivery captain tipping (`₹20/30/50`), `₹499` free delivery threshold, and enforced single-restaurant cart & coupon rules.
+   - Cart-safe unified Payment Sheet (UPI QR/Collect auto-verification, Card 3DS OTP, Wallets, NetBanking, Pay Later, and Cash on Delivery up to `₹5,000`).
+   - Live captain bike navigation map (`Arrived at Restaurant`, `Riding to Restaurant`, `Riding to You`), 4-digit **Delivery Handover PIN**, printable **GST Tax Invoice**, **Notifications Center** (`/notifications/`), **Help & Support Tickets** (`/support/`), and **Password Reset**.
 
 2. **Restaurant Kitchen Partners (`/restaurant-portal/`)**:
-   - Live incoming tickets with **Accept / Reject** controls and preparation estimates.
-   - Kitchen status progression (`In Kitchen` → `Mark Ready for Courier`).
-   - Catalog management: Toggle dishes in-stock or sold out, add new items.
-   - Live kitchen open/close switch, minimum order thresholds, and packaging charges.
+   - Live order tickets with configurable prep time (`15/25/35/45 mins`), kitchen progression, and auto-refreshing queue.
+   - Full Menu Manager: Create categories, add/edit/delete dishes, upload dish photos, and toggle in-stock / sold-out status.
 
 3. **Delivery Partner Fleet (`/delivery-portal/`)**:
-   - Availability toggle (*On Duty* / *Offline*).
-   - Concurrency-safe delivery claiming (`select_for_update`) to prevent duplicate partner pickups.
-   - Route and destination directions with drop-off confirmation notes and payout accounting.
+   - Admin-verified onboarding, On Duty / Offline toggle, concurrency-safe run claiming (`select_for_update`), **Arrived at Restaurant** status, Google Maps navigation links, live GPS ping sharing, 4-digit handover PIN verification, and doorstep photo proof upload.
 
 4. **Platform Administrators (`/admin-portal/`, `/admin/`)**:
-   - Executive metrics: Gross Merchandise Value (GMV), ticket volume, active kitchens, courier fleet size.
-   - Review moderation workflow (Approve / Reject customer reviews).
-   - Platform promotional voucher monitoring.
-   - Full underlying table access via Django Superuser Admin.
+   - GMV & order metrics, courier approval/suspension queue, restaurant suspension & commission (`%`) controls, review moderation, support ticket triage, and **Administrative Audit Log**.
 
-5. **REST API & Developer Explorer (`/api/v1/`, `/api/docs/`)**:
-   - Interactive Swagger/OpenAPI documentation powered by `drf-spectacular`.
+5. **REST API & OpenAPI Docs (`/api/v1/`, `/api/docs/`)**:
+   - Token & Session authentication, rate throttling, object-level permission checks, `/api/v1/search/`, and Swagger/ReDoc docs.
 
 ---
 
-## ✦ Seed Accounts & Credentials
+## ✦ Local Setup & Commands
 
-The database comes pre-seeded with realistic restaurants, categories, dishes, variants, coupons, addresses, and test accounts:
-
-| Role | Username | Password | Notes |
-| :--- | :--- | :--- | :--- |
-| **Platform Admin** | `admin` | `admin123` | Full administrative superuser & ops portal |
-| **Customer** | `customer_alice` | `customer123` | Customer with saved addresses and past orders |
-| **Customer** | `customer_bob` | `customer123` | Additional verified customer |
-| **Restaurant Chef** | `chef_marco` | `restaurant123` | Head chef at *The Truffle Table* |
-| **Restaurant Manager**| `chef_elena` | `restaurant123` | General manager at *Verdant Hearth Bistro* |
-| **Delivery Courier** | `courier_sam` | `courier123` | Approved courier with electric scooter |
-| **Delivery Courier** | `courier_maya` | `courier123` | Approved courier with bicycle |
-
-*Available Promotional Coupons:*
-- `SAVOR20`: 20% off orders over \$25 (Max cap \$10)
-- `FIRSTBITE`: \$5 off welcome voucher
-- `WEEKEND15`: 15% off orders over \$30
-
----
-
-## ✦ Quickstart Setup Guide
-
-### 1. Prerequisites
-- Python 3.12+ (or Python 3.14)
-- Git
-
-### 2. Environment Setup
 ```powershell
-# Navigate into the project
-cd savorly
-
-# Activate virtual environment
+# 1. Activate virtual environment & install dependencies
 .\venv\Scripts\Activate.ps1
-
-# Install dependencies
 pip install -r requirements.txt
-```
 
-### 3. Database & Seed Data
-```powershell
-# Run migrations
+# 2. Apply migrations & seed Bengaluru kitchens + test users
 python manage.py migrate
-
-# Populate high-fidelity demo restaurants and accounts
 python manage.py seed_savorly
+python manage.py seed_bengaluru_extras
+
+# 3. Start local server
+python manage.py runserver 127.0.0.1:8008
 ```
 
-### 4. Run Development Server
-```powershell
-python manage.py runserver
-```
-Visit **`http://127.0.0.1:8000/`** in your browser.
+### Demo Accounts (Local Development Only)
+
+| Role | Username | Password |
+| :--- | :--- | :--- |
+| **Platform Admin** | `admin` | `admin123` |
+| **Customer** | `customer_alice` | `customer123` |
+| **Restaurant Partner** | `chef_marco` | `restaurant123` |
+| **Delivery Partner** | `courier_sam` | `courier123` |
 
 ---
 
 ## ✦ Running Automated Tests
 
-Run the platform test suite:
 ```powershell
-python manage.py test core
+python manage.py test
 ```
-Tests verify:
-- Cart calculations with variants and add-on pricing
-- Single-restaurant cart policy enforcement
-- Coupon validation, minimum order limits, and percentage caps
-- Finite-State Machine order lifecycle transitions
-- Thread-safe courier assignment claiming
-- Mock payment gateway settlement and idempotency
-- API v1 discovery endpoints
 
----
+## ✦ Production Notes
 
-## ✦ REST API Endpoints Overview
-
-- `POST /api/v1/auth/register/` — Customer/partner registration
-- `POST /api/v1/auth/login/` — Token-based sign-in
-- `GET /api/v1/restaurants/` — List kitchens with filtering
-- `GET /api/v1/restaurants/{id}/menu/` — Full menu catalog
-- `GET /api/v1/collections/` — Curated food collections
-- `GET /api/v1/cart/` & `POST /api/v1/cart/` — Cart management
-- `POST /api/v1/checkout/validate/` — Price validation
-- `POST /api/v1/orders/` — Order creation
-- `GET /api/v1/delivery/assignments/` — Available delivery runs
-- `POST /api/v1/delivery/assignments/{id}/accept/` — Claim delivery run
-- `GET /api/docs/` — Interactive Swagger documentation UI
+- Set `DJANGO_DEBUG=False`, a strong `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and `DATABASE_URL=postgres://...` (install `psycopg2-binary` when running PostgreSQL).
+- Configure SMTP via `DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` and HTTPS cookie flags (`SESSION_COOKIE_SECURE=True`, `CSRF_COOKIE_SECURE=True`).

@@ -58,39 +58,101 @@
     </div>
   </div>
 
-  <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: var(--space-xl); align-items: start;">
+  <div class="split-layout-sidebar">
     
-    <!-- Left: Platform-Wide Orders Stream -->
-    <div class="card" style="background-color: var(--bg-card);">
-      <h3 style="font-size: 1.25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
-        Recent System Orders
-      </h3>
+    <!-- Left: Platform-Wide Orders, Partner Management & Restaurants -->
+    <div style="display: flex; flex-direction: column; gap: var(--space-xl);">
+      <div class="card" style="background-color: var(--bg-card);">
+        <h3 style="font-size: 1.25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          Recent System Orders
+        </h3>
 
-      <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-        {% for order in recent_orders %}
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-surface); font-size: 0.9rem;">
-            <div>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <strong>#{{ order.order_number }}</strong>
-                <span class="badge badge-primary" style="font-size: 0.7rem;">{{ order.get_status_display }}</span>
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+          {% for order in recent_orders %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-surface); font-size: 0.9rem; flex-wrap: wrap; gap: 0.5rem;">
+              <div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <strong>#{{ order.order_number }}</strong>
+                  <span class="badge badge-primary" style="font-size: 0.7rem;">{{ order.get_status_display }}</span>
+                </div>
+                <span style="color: var(--text-secondary); font-size: 0.8rem;">
+                  {{ order.restaurant.name }} &bull; Customer: {{ order.recipient_name }} &bull; {{ order.created_at|date:"M d, H:i" }}
+                </span>
               </div>
-              <span style="color: var(--text-secondary); font-size: 0.8rem;">
-                {{ order.restaurant.name }} &bull; Customer: {{ order.recipient_name }} &bull; {{ order.created_at|date:"M d, H:i" }}
-              </span>
-            </div>
 
-            <div style="display: flex; align-items: center; gap: 0.75rem;">
-              <strong style="color: var(--action-primary);">₹{{ order.final_total }}</strong>
-              <a href="{% url 'order_tracking' order.id %}" class="btn btn-outline btn-sm" style="font-size: 0.75rem; padding: 0.2rem 0.5rem;">
-                Inspect &rarr;
-              </a>
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <strong style="color: var(--action-primary);">₹{{ order.final_total }}</strong>
+                <a href="{% url 'order_tracking' order.id %}" class="btn btn-outline btn-sm" style="font-size: 0.75rem; padding: 0.2rem 0.5rem;">
+                  Inspect &rarr;
+                </a>
+              </div>
             </div>
-          </div>
-        {% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Delivery Partner Verification Queue -->
+      <div class="card" style="background-color: var(--bg-card);">
+        <h3 style="font-size: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          Delivery Partner Verification
+        </h3>
+        <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+          {% for p in partner_profiles %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.85rem; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-surface); flex-wrap: wrap; gap: 0.5rem;">
+              <div>
+                <strong style="font-size: 0.9rem;">{{ p.user.get_full_name|default:p.user.username }}</strong>
+                <span class="badge {% if p.is_approved %}badge-veg{% else %}badge-warning{% endif %}" style="font-size: 0.68rem; margin-left: 6px;">
+                  {% if p.is_approved %}Approved{% else %}Pending Review{% endif %}
+                </span>
+                <div style="font-size: 0.78rem; color: var(--text-muted);">{{ p.get_vehicle_type_display }} &bull; License: {{ p.license_number|default:"N/A" }}</div>
+              </div>
+              <form action="{% url 'admin_toggle_partner_approval' p.id %}" method="POST">
+                {% csrf_token %}
+                <button type="submit" class="btn {% if p.is_approved %}btn-outline{% else %}btn-primary{% endif %} btn-sm" style="font-size: 0.75rem;">
+                  {% if p.is_approved %}Suspend{% else %}Approve Courier{% endif %}
+                </button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Restaurant Commission & Active Status -->
+      <div class="card" style="background-color: var(--bg-card);">
+        <h3 style="font-size: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          Kitchen Commissions &amp; Status
+        </h3>
+        <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+          {% for rest in managed_restaurants %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.85rem; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-surface); flex-wrap: wrap; gap: 0.5rem;">
+              <div>
+                <strong style="font-size: 0.9rem;">{{ rest.name }}</strong>
+                <span class="badge {% if rest.is_active %}badge-veg{% else %}badge-nonveg{% endif %}" style="font-size: 0.68rem; margin-left: 6px;">
+                  {% if rest.is_active %}Active{% else %}Suspended{% endif %}
+                </span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <form action="{% url 'admin_update_restaurant' rest.id %}" method="POST" style="display: inline-flex; gap: 4px; align-items: center;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="commission">
+                  <input type="number" step="0.5" min="0" max="40" name="commission_percentage" value="{{ rest.commission_percentage }}" class="form-control" style="width: 72px; padding: 0.25rem 0.4rem; font-size: 0.78rem;">
+                  <button type="submit" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 0.25rem 0.5rem;">Save %</button>
+                </form>
+                <form action="{% url 'admin_update_restaurant' rest.id %}" method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="toggle_active">
+                  <button type="submit" class="btn btn-outline btn-sm" style="font-size: 0.72rem; padding: 0.25rem 0.5rem;">
+                    {% if rest.is_active %}Suspend{% else %}Reinstate{% endif %}
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
       </div>
     </div>
 
-    <!-- Right: Content Moderation & Coupons -->
+    <!-- Right: Content Moderation, Support Tickets, Coupons & Audit Logs -->
     <div style="display: flex; flex-direction: column; gap: var(--space-xl);">
       
       <!-- Review Moderation Queue -->
@@ -134,6 +196,47 @@
           </div>
         {% else %}
           <p style="font-size: 0.85rem; color: var(--text-muted);">No reviews needing moderation.</p>
+        {% endif %}
+      </div>
+
+      <!-- Open Support Tickets -->
+      <div class="card" style="background-color: var(--bg-card);">
+        <h3 style="font-size: 1.2rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          Customer Support Queue
+        </h3>
+        {% if open_tickets %}
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            {% for t in open_tickets %}
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem; border-bottom: 1px solid var(--border-light); gap: 0.5rem;">
+                <div>
+                  <strong style="font-size: 0.84rem;">#{{ t.id }} {{ t.subject }}</strong>
+                  <span style="display: block; font-size: 0.75rem; color: var(--text-muted);">{{ t.user.username }} &bull; {{ t.get_status_display }}</span>
+                </div>
+                <a href="{% url 'support_ticket_detail' t.id %}" class="btn btn-outline btn-sm" style="font-size: 0.72rem;">Handle</a>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="font-size: 0.84rem; color: var(--text-muted);">No open support tickets.</p>
+        {% endif %}
+      </div>
+
+      <!-- Recent Audit Logs -->
+      <div class="card" style="background-color: var(--bg-card);">
+        <h3 style="font-size: 1.2rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          Administrative Audit Log
+        </h3>
+        {% if audit_logs %}
+          <div style="display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.78rem;">
+            {% for entry in audit_logs %}
+              <div style="padding: 0.4rem 0; border-bottom: 1px solid var(--border-light);">
+                <strong>{{ entry.action }}</strong> by {{ entry.user.username|default:"System" }}
+                <div style="color: var(--text-muted);">{{ entry.details }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="font-size: 0.84rem; color: var(--text-muted);">No administrative events logged yet.</p>
         {% endif %}
       </div>
 

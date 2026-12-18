@@ -89,8 +89,16 @@ def restaurant_portal_transition_order(request, order_id):
     order = get_object_or_404(Order, id=order_id, restaurant=restaurant)
     new_status = request.POST.get('new_status')
     notes = request.POST.get('notes', '')
+    prep_mins_raw = request.POST.get('prep_time_minutes')
 
     try:
+        if prep_mins_raw:
+            import datetime
+            prep_mins = max(10, min(90, int(prep_mins_raw)))
+            order.prep_time_minutes = prep_mins
+            order.estimated_delivery_time = timezone.now() + datetime.timedelta(minutes=prep_mins + 15)
+            order.save(update_fields=['prep_time_minutes', 'estimated_delivery_time', 'updated_at'])
+
         OrderService.transition_order_status(
             order=order,
             new_status=new_status,
@@ -112,6 +120,14 @@ def restaurant_portal_menu(request):
 
     categories = restaurant.menu_categories.all().prefetch_related('items')
 
+    # Create category
+    if request.method == 'POST' and 'create_category' in request.POST:
+        cat_name = request.POST.get('category_name', '').strip()
+        if cat_name:
+            MenuCategory.objects.create(restaurant=restaurant, name=cat_name, display_order=categories.count() + 1)
+            messages.success(request, f"Category '{cat_name}' created.")
+        return redirect('restaurant_portal_menu')
+
     # Toggle dish stock status
     if request.method == 'POST' and 'toggle_dish_id' in request.POST:
         dish_id = request.POST.get('toggle_dish_id')
@@ -122,17 +138,42 @@ def restaurant_portal_menu(request):
         messages.success(request, f"'{dish.name}' is now marked as {state}.")
         return redirect('restaurant_portal_menu')
 
+    # Delete dish
+    if request.method == 'POST' and 'delete_dish_id' in request.POST:
+        dish_id = request.POST.get('delete_dish_id')
+        dish = get_object_or_404(MenuItem, id=dish_id, restaurant=restaurant)
+        dish_name = dish.name
+        dish.delete()
+        messages.info(request, f"Removed '{dish_name}' from menu.")
+        return redirect('restaurant_portal_menu')
+
+    # Edit existing dish
+    if request.method == 'POST' and 'edit_dish_id' in request.POST:
+        dish = get_object_or_404(MenuItem, id=request.POST.get('edit_dish_id'), restaurant=restaurant)
+        dish.name = request.POST.get('name', dish.name).strip()
+        dish.description = request.POST.get('description', dish.description).strip()
+        dish.base_price = Decimal(request.POST.get('base_price', str(dish.base_price)))
+        dish.preparation_time_minutes = int(request.POST.get('prep_time', dish.preparation_time_minutes))
+        dish.dietary_type = request.POST.get('dietary_type', dish.dietary_type)
+        uploaded_img = request.FILES.get('image')
+        if uploaded_img and uploaded_img.size <= 5 * 1024 * 1024:
+            dish.image = uploaded_img
+        dish.save()
+        messages.success(request, f"Updated '{dish.name}'.")
+        return redirect('restaurant_portal_menu')
+
     # Add new dish
     if request.method == 'POST' and 'create_dish' in request.POST:
         cat_id = request.POST.get('category_id')
-        name = request.POST.get('name')
-        desc = request.POST.get('description')
-        price = Decimal(request.POST.get('base_price', '10.00'))
+        name = request.POST.get('name', '').strip()
+        desc = request.POST.get('description', '').strip()
+        price = Decimal(request.POST.get('base_price', '150.00'))
         prep = int(request.POST.get('prep_time', 15))
         dietary = request.POST.get('dietary_type', MenuItem.DietaryType.VEG)
+        uploaded_img = request.FILES.get('image')
 
         category = get_object_or_404(MenuCategory, id=cat_id, restaurant=restaurant)
-        MenuItem.objects.create(
+        new_dish = MenuItem.objects.create(
             restaurant=restaurant,
             category=category,
             name=name,
@@ -142,6 +183,9 @@ def restaurant_portal_menu(request):
             dietary_type=dietary,
             is_available=True
         )
+        if uploaded_img and uploaded_img.size <= 5 * 1024 * 1024:
+            new_dish.image = uploaded_img
+            new_dish.save(update_fields=['image', 'updated_at'])
         messages.success(request, f"Added '{name}' to menu under {category.name}.")
         return redirect('restaurant_portal_menu')
 

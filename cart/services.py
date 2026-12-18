@@ -2,7 +2,8 @@ from decimal import Decimal
 from django.db import transaction
 from cart.models import Cart, CartItem, CartItemAddOn
 from menu.models import MenuItem, MenuVariant, AddOn
-from promotions.models import Coupon
+from promotions.models import Coupon, CouponRedemption
+from orders.models import Order
 
 
 class CartService:
@@ -36,6 +37,11 @@ class CartService:
         Adds an item to the cart, enforcing single-restaurant policy.
         Returns (success: bool, cart_item, error_message: str)
         """
+        try:
+            quantity = max(1, min(20, int(quantity)))
+        except (TypeError, ValueError):
+            quantity = 1
+
         item = MenuItem.objects.select_related('restaurant').filter(id=item_id, is_available=True).first()
         if not item:
             return False, None, "Selected menu item is unavailable."
@@ -48,18 +54,23 @@ class CartService:
             cart.restaurant = item.restaurant
             cart.save(update_fields=['restaurant', 'updated_at'])
 
-        # Validate variant
+        # Validate variant belongs to this item
         variant = None
         if variant_id:
             variant = MenuVariant.objects.filter(id=variant_id, item=item).first()
 
+        # Normalize add-ons belonging to this item
+        valid_addons = []
+        valid_addon_ids = set()
+        if addon_ids:
+            valid_addons = list(AddOn.objects.filter(id__in=addon_ids, group__item=item, is_available=True))
+            valid_addon_ids = {a.id for a in valid_addons}
+
         # Check if identical item configuration already exists in cart
-        existing_item = cart.items.filter(item=item, variant=variant).first()
-        if existing_item:
+        for existing_item in cart.items.filter(item=item, variant=variant):
             existing_addon_ids = set(existing_item.selected_addons.values_list('addon_id', flat=True))
-            incoming_addon_ids = set(addon_ids or [])
-            if existing_addon_ids == incoming_addon_ids:
-                existing_item.quantity += quantity
+            if existing_addon_ids == valid_addon_ids:
+                existing_item.quantity = min(20, existing_item.quantity + quantity)
                 if instructions:
                     existing_item.special_instructions = instructions
                 existing_item.save()
@@ -73,13 +84,46 @@ class CartService:
             special_instructions=instructions or ""
         )
 
-        if addon_ids:
-            addons = AddOn.objects.filter(id__in=addon_ids, is_available=True)
-            for addon in addons:
-                CartItemAddOn.objects.create(cart_item=cart_item, addon=addon)
+        for addon in valid_addons:
+            CartItemAddOn.objects.create(cart_item=cart_item, addon=addon)
 
         cart.save(update_fields=['updated_at'])
         return True, cart_item, ""
+
+    @classmethod
+    def validate_coupon_for_cart(cls, coupon, cart, user=None):
+        """
+        Validates coupon window, restaurant exclusivity, first-order flag, per-user cap, and min order.
+        Returns (is_valid: bool, discount: Decimal, error_message: str)
+        """
+        if not coupon:
+            return False, Decimal('0.00'), "Coupon code is invalid."
+
+        is_valid, reason = coupon.is_currently_valid()
+        if not is_valid:
+            return False, Decimal('0.00'), reason
+
+        if coupon.restaurant and cart.restaurant and coupon.restaurant_id != cart.restaurant_id:
+            return False, Decimal('0.00'), f"Coupon '{coupon.code}' is valid only for {coupon.restaurant.name}."
+
+        effective_user = user or cart.user
+        if effective_user and effective_user.is_authenticated:
+            if coupon.is_first_order_only:
+                has_prior_order = Order.objects.filter(customer=effective_user).exclude(
+                    status__in=[Order.Status.CANCELLED, Order.Status.REJECTED]
+                ).exists()
+                if has_prior_order:
+                    return False, Decimal('0.00'), f"Coupon '{coupon.code}' is valid only on your first order."
+
+            user_redemptions = CouponRedemption.objects.filter(coupon=coupon, user=effective_user).count()
+            if user_redemptions >= coupon.max_uses_per_customer:
+                return False, Decimal('0.00'), f"You have already reached the usage limit for coupon '{coupon.code}'."
+
+        disc, min_err = coupon.calculate_discount(cart.subtotal)
+        if min_err:
+            return False, Decimal('0.00'), min_err
+
+        return True, disc, ""
 
     @classmethod
     def calculate_totals(cls, cart):
@@ -90,25 +134,28 @@ class CartService:
         packaging = cart.packaging_charge
         delivery = cart.delivery_fee
         tax = cart.estimated_tax
+        delivery_tip = Decimal(str(cart.delivery_tip or '0.00')).quantize(Decimal('0.01'))
+        if cart.total_items == 0:
+            delivery_tip = Decimal('0.00')
         discount = Decimal('0.00')
         coupon_obj = None
 
         if cart.applied_coupon_code:
             coupon = Coupon.objects.filter(code__iexact=cart.applied_coupon_code).first()
             if coupon:
-                is_valid, _ = coupon.is_currently_valid()
-                if is_valid:
-                    disc, _ = coupon.calculate_discount(subtotal)
+                ok, disc, _ = cls.validate_coupon_for_cart(coupon, cart, user=cart.user)
+                if ok:
                     discount = disc
                     coupon_obj = coupon
 
-        final_total = max(Decimal('0.00'), subtotal + packaging + delivery + tax - discount)
+        final_total = max(Decimal('0.00'), subtotal + packaging + delivery + tax + delivery_tip - discount)
 
         return {
             'subtotal': subtotal,
             'packaging_charge': packaging,
             'delivery_fee': delivery,
             'tax_amount': tax,
+            'delivery_tip': delivery_tip,
             'discount_amount': discount,
             'final_total': final_total.quantize(Decimal('0.01')),
             'coupon': coupon_obj,

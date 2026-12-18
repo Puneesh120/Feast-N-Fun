@@ -160,14 +160,25 @@ class SavorlyCorePlatformTests(TestCase):
         # Line total = 27.50 * 2 = 55.00
         self.assertEqual(cart_item.line_total, Decimal('55.00'))
 
-        # Totals breakdown
+        # Totals breakdown (< ₹499 threshold -> delivery fee applies)
         totals = CartService.calculate_totals(cart)
         self.assertEqual(totals['subtotal'], Decimal('55.00'))
         self.assertEqual(totals['packaging_charge'], Decimal('1.00'))
-        # Subtotal 55.00 >= free delivery threshold ($45.00) -> delivery fee should be 0.00
-        self.assertEqual(totals['delivery_fee'], Decimal('0.00'))
+        self.assertEqual(totals['delivery_fee'], Decimal('3.00'))
         # Tax = 5% of 55.00 = 2.75
         self.assertEqual(totals['tax_amount'], Decimal('2.75'))
+
+        # Increase quantity so subtotal >= ₹499 -> unlocks FREE delivery
+        CartService.add_to_cart(
+            cart=cart,
+            item_id=self.item.id,
+            quantity=18,
+            variant_id=self.variant.id,
+            addon_ids=[self.addon.id]
+        )
+        totals_free = CartService.calculate_totals(cart)
+        self.assertGreaterEqual(totals_free['subtotal'], Decimal('499.00'))
+        self.assertEqual(totals_free['delivery_fee'], Decimal('0.00'))
 
     def test_single_restaurant_cart_policy(self):
         """Verify cart rejects mixing items from different restaurants"""
@@ -509,3 +520,179 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertEqual(detail_nv.status_code, 200)
         self.assertContains(detail_nv, 'Spicy Chicken Penne')
         self.assertNotContains(detail_nv, 'Truffle Gnocchi')
+
+    def test_security_api_permissions_and_registration_lock(self):
+        """Public signup cannot elevate roles; DRF API blocks cross-user cart/order access"""
+        # 1. Public web registration blocks ADMIN / RESTAURANT_STAFF
+        resp_admin = self.client.post(reverse('register'), {
+            'username': 'hacker_admin',
+            'email': 'hacker@test.com',
+            'password': 'password123',
+            'role': User.Role.ADMIN,
+        })
+        self.assertEqual(resp_admin.status_code, 200)
+        self.assertFalse(User.objects.filter(username='hacker_admin').exists())
+
+        # 2. Public registration as DELIVERY_PARTNER starts unapproved (is_approved=False)
+        self.client.post(reverse('register'), {
+            'username': 'new_rider',
+            'email': 'newrider@test.com',
+            'password': 'password123',
+            'role': User.Role.DELIVERY_PARTNER,
+        })
+        rider_user = User.objects.get(username='new_rider')
+        self.assertFalse(rider_user.delivery_profile.is_approved)
+        self.client.logout()
+
+        # 3. API prevents cross-user cart item mutation and cross-user order inspection
+        cart_alice = CartService.get_or_create_cart(user=self.customer)
+        _, alice_ci, _ = CartService.add_to_cart(cart=cart_alice, item_id=self.item.id, quantity=1)
+        alice_order = OrderService.create_order_from_cart(
+            cart=cart_alice,
+            customer=self.customer,
+            address_obj=self.address,
+            payment_method=Payment.Method.COD,
+        )
+
+        other_user = User.objects.create_user(
+            username='other_bob', email='bob@test.com', password='password123', role=User.Role.CUSTOMER
+        )
+        cart_alice2 = CartService.get_or_create_cart(user=self.customer)
+        _, alice_ci2, _ = CartService.add_to_cart(cart=cart_alice2, item_id=self.item.id, quantity=1)
+
+        self.client.force_login(other_user)
+        resp_patch = self.client.patch(
+            reverse('api_cart_item', kwargs={'pk': alice_ci2.id}),
+            data={'quantity': 5},
+            content_type='application/json',
+        )
+        self.assertEqual(resp_patch.status_code, 404)
+
+        resp_order = self.client.get(reverse('api_order_detail', kwargs={'pk': alice_order.id}))
+        self.assertEqual(resp_order.status_code, 404)
+
+        resp_rest_orders = self.client.get(reverse('api_rest_orders'))
+        self.assertEqual(resp_rest_orders.status_code, 403)
+
+    def test_coupon_per_customer_and_restaurant_limits(self):
+        """Coupons enforce restaurant exclusivity, first-order-only, and per-customer limits"""
+        self.client.force_login(self.customer)
+        cart = CartService.get_or_create_cart(user=self.customer)
+        CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=2)
+
+        # Restaurant-specific coupon for Sushi Lab rejected on Pasta Fresca cart
+        sushi_coupon = Coupon.objects.create(
+            code='SUSHI50',
+            title='Sushi Only',
+            discount_type=Coupon.DiscountType.FIXED,
+            discount_value=Decimal('5.00'),
+            restaurant=self.other_restaurant,
+            valid_from=timezone.now() - timezone.timedelta(days=1),
+            valid_until=timezone.now() + timezone.timedelta(days=10),
+        )
+        self.client.post(reverse('apply_coupon'), {'coupon_code': 'SUSHI50'})
+        cart.refresh_from_db()
+        self.assertEqual(cart.applied_coupon_code, '')
+
+        # Valid coupon works for first order (max_uses_per_customer=1), rejected on second order
+        first_only = Coupon.objects.create(
+            code='FIRSTONLY',
+            title='First Order',
+            discount_type=Coupon.DiscountType.FIXED,
+            discount_value=Decimal('5.00'),
+            is_first_order_only=True,
+            max_uses_per_customer=1,
+            valid_from=timezone.now() - timezone.timedelta(days=1),
+            valid_until=timezone.now() + timezone.timedelta(days=10),
+        )
+        self.client.post(reverse('apply_coupon'), {'coupon_code': 'FIRSTONLY'})
+        cart.refresh_from_db()
+        self.assertEqual(cart.applied_coupon_code, 'FIRSTONLY')
+
+        OrderService.create_order_from_cart(
+            cart=cart, customer=self.customer, address_obj=self.address, payment_method=Payment.Method.COD
+        )
+
+        # Second order attempt with FIRSTONLY fails cleanly
+        CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=2)
+        self.client.post(reverse('apply_coupon'), {'coupon_code': 'FIRSTONLY'})
+        cart.refresh_from_db()
+        self.assertEqual(cart.applied_coupon_code, '')
+
+    def test_ajax_cart_tip_pin_notifications_support_and_admin_ops(self):
+        """Test AJAX add/step, captain tip, arrived-at-kitchen, 4-digit PIN handover, receipt, notifications, support & admin"""
+        self.client.force_login(self.customer)
+        # 1. AJAX add-to-cart
+        resp_ajax = self.client.post(
+            reverse('add_to_cart'),
+            {'item_id': self.item.id, 'quantity': 1},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(resp_ajax.status_code, 200)
+        ajax_data = resp_ajax.json()
+        self.assertTrue(ajax_data['success'])
+        self.assertEqual(ajax_data['item_qty'], 1)
+
+        # 2. Tip rider ₹30
+        self.client.post(reverse('set_delivery_tip'), {'delivery_tip': '30'})
+        cart = CartService.get_or_create_cart(user=self.customer)
+        self.assertEqual(cart.delivery_tip, Decimal('30.00'))
+
+        order = OrderService.create_order_from_cart(
+            cart=cart, customer=self.customer, address_obj=self.address, payment_method=Payment.Method.COD
+        )
+        self.assertEqual(order.delivery_tip, Decimal('30.00'))
+        self.assertEqual(len(order.delivery_pin), 4)
+        self.assertEqual(order.delivery_assignment.partner_fee, Decimal('35.00') + (Decimal('3.00') * Decimal('0.5')) + Decimal('30.00'))
+
+        # 3. Receipt, Notifications & Support Ticket UI
+        self.assertEqual(self.client.get(reverse('order_receipt', kwargs={'order_id': order.id})).status_code, 200)
+        self.assertEqual(self.client.get(reverse('notification_list')).status_code, 200)
+        resp_ticket = self.client.post(reverse('support_center'), {
+            'order_id': order.id,
+            'subject': 'Extra spoons needed',
+            'description': 'Please include cutlery',
+            'priority': 'LOW',
+        })
+        self.assertEqual(resp_ticket.status_code, 302)
+
+        # 4. Courier arrived at kitchen + wrong PIN rejected + right PIN succeeds
+        DeliveryService.claim_assignment(order.delivery_assignment.id, self.courier)
+        self.client.force_login(self.courier)
+        self.client.post(reverse('arrived_at_kitchen', kwargs={'assignment_id': order.delivery_assignment.id}))
+        order.delivery_assignment.refresh_from_db()
+        self.assertEqual(order.delivery_assignment.status, DeliveryAssignment.Status.ARRIVED_AT_KITCHEN)
+
+        OrderService.transition_order_status(order, Order.Status.CONFIRMED, self.chef)
+        OrderService.transition_order_status(order, Order.Status.PREPARING, self.chef)
+        OrderService.transition_order_status(order, Order.Status.READY_FOR_PICKUP, self.chef)
+        DeliveryService.confirm_pickup(order.delivery_assignment, self.courier)
+
+        # Wrong PIN does NOT mark delivered
+        self.client.post(reverse('confirm_delivery', kwargs={'assignment_id': order.delivery_assignment.id}), {
+            'delivery_pin': '0000',
+            'delivery_notes': 'Tried wrong pin',
+        })
+        order.refresh_from_db()
+        self.assertNotEqual(order.status, Order.Status.DELIVERED)
+
+        # Correct PIN completes delivery
+        self.client.post(reverse('confirm_delivery', kwargs={'assignment_id': order.delivery_assignment.id}), {
+            'delivery_pin': order.delivery_pin,
+            'delivery_notes': 'Handed at door',
+        })
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.DELIVERED)
+
+        # 5. Admin partner approval + commission update creates AuditLog
+        admin_user = User.objects.create_user(
+            username='ops_admin', email='ops@test.com', password='password123', role=User.Role.ADMIN
+        )
+        self.client.force_login(admin_user)
+        resp_comm = self.client.post(reverse('admin_update_restaurant', kwargs={'restaurant_id': self.restaurant.id}), {
+            'action': 'commission',
+            'commission_percentage': '18.50',
+        })
+        self.assertRedirects(resp_comm, reverse('admin_portal_dashboard'))
+        self.restaurant.refresh_from_db()
+        self.assertEqual(self.restaurant.commission_percentage, Decimal('18.50'))

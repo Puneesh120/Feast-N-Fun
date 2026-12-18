@@ -1,6 +1,7 @@
 import datetime
 from decimal import Decimal
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 
@@ -8,7 +9,7 @@ from orders.models import Order, OrderItem, OrderItemAddOn, OrderStatusHistory
 from cart.services import CartService
 from delivery.models import DeliveryAssignment
 from payments.models import Payment
-from promotions.models import CouponRedemption
+from promotions.models import Coupon, CouponRedemption
 from notifications.models import Notification
 
 
@@ -59,6 +60,7 @@ class OrderService:
             delivery_fee=totals['delivery_fee'],
             tax_amount=totals['tax_amount'],
             discount_amount=totals['discount_amount'],
+            delivery_tip=totals['delivery_tip'],
             final_total=totals['final_total'],
             coupon_code_snapshot=cart.applied_coupon_code,
             estimated_delivery_time=estimated_delivery,
@@ -86,17 +88,18 @@ class OrderService:
                     price_snapshot=addon_rel.addon.price,
                 )
 
-        # Record coupon redemption if applicable
+        # Record coupon redemption with row-level lock to enforce usage limits under concurrency
         if totals['coupon']:
-            coupon = totals['coupon']
+            coupon = Coupon.objects.select_for_update().filter(pk=totals['coupon'].pk).first()
+            if not coupon or coupon.current_uses >= coupon.max_uses:
+                raise ValidationError("This promotional coupon has just reached its maximum limit.")
             CouponRedemption.objects.create(
                 coupon=coupon,
                 user=customer,
                 order=order,
                 discount_applied=totals['discount_amount'],
             )
-            coupon.current_uses += 1
-            coupon.save(update_fields=['current_uses', 'updated_at'])
+            Coupon.objects.filter(pk=coupon.pk).update(current_uses=F('current_uses') + 1)
 
         # Initial Status History
         OrderStatusHistory.objects.create(
@@ -107,17 +110,15 @@ class OrderService:
             notes="Order placed by customer"
         )
 
-        # Create Delivery Assignment (waiting for courier)
+        # Create Delivery Assignment (waiting for courier; payout in INR + 100% of rider tip)
         DeliveryAssignment.objects.create(
             order=order,
             status=DeliveryAssignment.Status.UNASSIGNED,
-            partner_fee=Decimal('3.50') + (totals['delivery_fee'] * Decimal('0.5'))
+            partner_fee=Decimal('35.00') + (totals['delivery_fee'] * Decimal('0.5')) + totals['delivery_tip']
         )
 
         # Create Payment Record
         initial_pay_status = Payment.Status.PENDING
-        if payment_method == Payment.Method.COD:
-            initial_pay_status = Payment.Status.PENDING
         payment = Payment.objects.create(
             order=order,
             payment_method=payment_method,
@@ -129,7 +130,7 @@ class OrderService:
         Notification.objects.create(
             recipient=customer,
             title="Order Placed Successfully",
-            message=f"Your order {order.order_number} from {restaurant.name} has been placed.",
+            message=f"Your order {order.order_number} from {restaurant.name} has been placed (Handover PIN: {order.delivery_pin}).",
             notification_type=Notification.NotificationType.ORDER_UPDATE,
             related_order=order,
             link_url=f"/orders/{order.id}/track/"
@@ -138,6 +139,7 @@ class OrderService:
         # Clear Cart
         cart.items.all().delete()
         cart.applied_coupon_code = ""
+        cart.delivery_tip = Decimal('0.00')
         cart.restaurant = None
         cart.save()
 

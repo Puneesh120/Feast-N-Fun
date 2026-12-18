@@ -41,15 +41,24 @@ class ApiRegisterView(views.APIView):
             if User.objects.filter(email=data['email']).exists():
                 return Response({'error': 'Email already registered'}, status=status.HTTP_400_BAD_REQUEST)
 
+            requested_role = data.get('role', User.Role.CUSTOMER)
+            if requested_role not in (User.Role.CUSTOMER, User.Role.DELIVERY_PARTNER):
+                return Response({'error': 'Public signup is restricted to Customer or Delivery Partner accounts.'}, status=status.HTTP_403_FORBIDDEN)
             user = User.objects.create_user(
                 username=data['username'],
                 email=data['email'],
                 password=data['password'],
                 first_name=data.get('first_name', ''),
                 last_name=data.get('last_name', ''),
-                role=data.get('role', User.Role.CUSTOMER),
+                role=requested_role,
                 phone_number=data.get('phone_number', '')
             )
+            if requested_role == User.Role.CUSTOMER:
+                from accounts.models import CustomerProfile
+                CustomerProfile.objects.get_or_create(user=user)
+            elif requested_role == User.Role.DELIVERY_PARTNER:
+                from accounts.models import DeliveryPartnerProfile
+                DeliveryPartnerProfile.objects.get_or_create(user=user, defaults={'is_approved': False, 'is_available': False})
             token, _ = Token.objects.get_or_create(user=user)
             return Response({
                 'token': token.key,
@@ -132,6 +141,43 @@ class ApiRestaurantMenuView(views.APIView):
         return Response(serializer.data)
 
 
+class ApiSearchView(views.APIView):
+    permission_classes = [permissions.AllowAny]
+
+    @extend_schema(responses={200: OpenApiResponse(description="Search restaurants and dishes")})
+    def get(self, request):
+        q = request.query_params.get('q', '').strip()
+        if not q:
+            return Response({'restaurants': [], 'dishes': []})
+        from menu.models import MenuItem
+        from discovery.models import SearchHistory
+        from core.serializers import MenuItemSerializer
+
+        restaurants = Restaurant.objects.filter(
+            is_active=True
+        ).filter(
+            Q(name__icontains=q) | Q(description__icontains=q) | Q(cuisines__name__icontains=q) | Q(menu_items__name__icontains=q)
+        ).distinct()[:20]
+
+        dishes = MenuItem.objects.filter(
+            is_available=True, restaurant__is_active=True
+        ).filter(
+            Q(name__icontains=q) | Q(description__icontains=q) | Q(category__name__icontains=q)
+        ).select_related('restaurant')[:30]
+
+        SearchHistory.objects.create(
+            user=request.user if request.user.is_authenticated else None,
+            session_key=request.session.session_key or '',
+            query_text=q,
+            results_count=restaurants.count()
+        )
+        return Response({
+            'query': q,
+            'restaurants': RestaurantListSerializer(restaurants, many=True).data,
+            'dishes': MenuItemSerializer(dishes, many=True).data,
+        })
+
+
 class ApiCollectionsView(generics.ListAPIView):
     queryset = FoodCollection.objects.filter(is_active=True).prefetch_related('restaurants__cuisines')
     serializer_class = FoodCollectionSerializer
@@ -181,22 +227,29 @@ class ApiCartView(views.APIView):
 class ApiCartItemDetailView(views.APIView):
     permission_classes = [permissions.AllowAny]
 
+    def _get_caller_cart(self, request):
+        if request.user.is_authenticated:
+            return CartService.get_or_create_cart(user=request.user)
+        session_key = request.session.session_key or 'api_session'
+        return CartService.get_or_create_cart(session_key=session_key)
+
     @extend_schema(responses={200: CartSerializer})
     def patch(self, request, pk):
-        item = get_object_or_404(CartItem, pk=pk)
+        cart = self._get_caller_cart(request)
+        item = get_object_or_404(CartItem, pk=pk, cart=cart)
         quantity = request.data.get('quantity')
         if quantity is not None:
             if int(quantity) <= 0:
                 item.delete()
             else:
-                item.quantity = int(quantity)
+                item.quantity = min(20, int(quantity))
                 item.save()
-        return Response(CartSerializer(item.cart).data)
+        return Response(CartSerializer(cart).data)
 
     @extend_schema(responses={200: CartSerializer})
     def delete(self, request, pk):
-        item = get_object_or_404(CartItem, pk=pk)
-        cart = item.cart
+        cart = self._get_caller_cart(request)
+        item = get_object_or_404(CartItem, pk=pk, cart=cart)
         item.delete()
         if not cart.items.exists():
             cart.restaurant = None
@@ -263,7 +316,14 @@ class ApiOrderDetailView(generics.RetrieveAPIView):
     serializer_class = OrderSerializer
 
     def get_queryset(self):
-        return Order.objects.all()
+        user = self.request.user
+        if user.is_admin_role():
+            return Order.objects.all()
+        return Order.objects.filter(
+            Q(customer=user) |
+            Q(restaurant__staff_members__user=user, restaurant__staff_members__is_active=True) |
+            Q(delivery_assignment__partner=user)
+        ).distinct()
 
 
 class ApiOrderCancelView(views.APIView):
@@ -272,6 +332,8 @@ class ApiOrderCancelView(views.APIView):
     @extend_schema(responses={200: OrderSerializer})
     def post(self, request, pk):
         order = get_object_or_404(Order, pk=pk)
+        if order.customer != request.user and not request.user.is_admin_role():
+            return Response({'error': 'You are not authorized to cancel this order.'}, status=status.HTTP_403_FORBIDDEN)
         try:
             OrderService.transition_order_status(
                 order=order,
@@ -291,7 +353,14 @@ class ApiRestaurantOrdersView(views.APIView):
 
     @extend_schema(responses={200: OrderSerializer(many=True)})
     def get(self, request):
-        orders = Order.objects.all().order_by('-created_at')[:20]
+        user = request.user
+        if user.is_admin_role():
+            orders = Order.objects.all().order_by('-created_at')[:30]
+            return Response(OrderSerializer(orders, many=True).data)
+        if not user.is_restaurant_staff():
+            return Response({'error': 'Access restricted to restaurant staff.'}, status=status.HTTP_403_FORBIDDEN)
+        restaurant_ids = user.restaurant_associations.filter(is_active=True).values_list('restaurant_id', flat=True)
+        orders = Order.objects.filter(restaurant_id__in=restaurant_ids).order_by('-created_at')[:30]
         return Response(OrderSerializer(orders, many=True).data)
 
 

@@ -32,6 +32,15 @@
     </form>
   </div>
 
+  <!-- Courier Verification Banner if Pending -->
+  {% if not profile.is_approved %}
+    <div class="alert alert-warning" style="margin-bottom: var(--space-xl);">
+      <div>
+        <strong>⏳ Account Pending Verification:</strong> Your courier profile &amp; license are awaiting administrator review before you can claim delivery runs.
+      </div>
+    </div>
+  {% endif %}
+
   <!-- Courier Metric KPIs -->
   <div class="grid-3" style="margin-bottom: var(--space-2xl);">
     <div class="card" style="background-color: var(--bg-card); text-align: center;">
@@ -79,7 +88,8 @@
           <strong style="display: block; font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">1. Pickup Restaurant:</strong>
           <h4 style="margin: 4px 0;">{{ active_assignment.order.restaurant.name }}</h4>
           <p style="font-size: 0.875rem;">📍 {{ active_assignment.order.restaurant.street_address }}, {{ active_assignment.order.restaurant.city }}</p>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">Phone: {{ active_assignment.order.restaurant.phone_number }}</span>
+          <span style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">Phone: {{ active_assignment.order.restaurant.phone_number }}</span>
+          <a href="https://www.google.com/maps/dir/?api=1&destination={{ active_assignment.order.restaurant.street_address|urlencode }},{{ active_assignment.order.restaurant.city|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="font-size: 0.78rem;">🧭 Navigate to Kitchen</a>
         </div>
 
         <!-- Drop-off Destination -->
@@ -87,33 +97,55 @@
           <strong style="display: block; font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">2. Drop-off Customer:</strong>
           <h4 style="margin: 4px 0;">{{ active_assignment.order.recipient_name }}</h4>
           <p style="font-size: 0.875rem;">🏠 {{ active_assignment.order.delivery_street }}, {{ active_assignment.order.delivery_city }}</p>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">Contact: {{ active_assignment.order.recipient_phone }}</span>
+          <span style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">Contact: {{ active_assignment.order.recipient_phone }}</span>
           {% if active_assignment.order.delivery_instructions %}
-            <div style="font-size: 0.8rem; color: var(--action-primary); margin-top: 4px; font-style: italic;">
+            <div style="font-size: 0.8rem; color: var(--action-primary); margin-bottom: 0.5rem; font-style: italic;">
               Note: {{ active_assignment.order.delivery_instructions }}
             </div>
           {% endif %}
+          <a href="https://www.google.com/maps/dir/?api=1&destination={{ active_assignment.order.delivery_street|urlencode }},{{ active_assignment.order.delivery_city|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="font-size: 0.78rem;">🧭 Navigate to Customer</a>
         </div>
       </div>
 
       <!-- Action Transitions -->
-      <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; display: flex; justify-content: flex-end; gap: 0.75rem;">
-        {% if active_assignment.status == 'ACCEPTED' %}
-          <form action="{% url 'confirm_pickup' active_assignment.id %}" method="POST">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-primary">
-              ✓ Confirm Food Picked Up from Kitchen &rarr;
-            </button>
-          </form>
-        {% elif active_assignment.status == 'PICKED_UP' or active_assignment.status == 'EN_ROUTE' %}
-          <form action="{% url 'confirm_delivery' active_assignment.id %}" method="POST" style="display: flex; gap: 0.5rem; align-items: center;">
-            {% csrf_token %}
-            <input type="text" name="delivery_notes" placeholder="Drop-off note (e.g. Left at door)" class="form-control" style="max-width: 260px;" required>
-            <button type="submit" class="btn btn-primary">
-              ✓ Complete &amp; Confirm Delivered
-            </button>
-          </form>
-        {% endif %}
+      <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="pingCourierGps({{ active_assignment.id }})" id="gpsPingBtn">
+          📡 Share Live GPS Ping
+        </button>
+
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+          {% if active_assignment.status == 'ACCEPTED' %}
+            <form action="{% url 'arrived_at_kitchen' active_assignment.id %}" method="POST">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-secondary btn-sm">
+                📍 Arrived at Restaurant
+              </button>
+            </form>
+            <form action="{% url 'confirm_pickup' active_assignment.id %}" method="POST">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary">
+                ✓ Confirm Food Picked Up &rarr;
+              </button>
+            </form>
+          {% elif active_assignment.status == 'ARRIVED_AT_KITCHEN' %}
+            <form action="{% url 'confirm_pickup' active_assignment.id %}" method="POST">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary">
+                ✓ Confirm Food Picked Up from Kitchen &rarr;
+              </button>
+            </form>
+          {% elif active_assignment.status == 'PICKED_UP' or active_assignment.status == 'EN_ROUTE' %}
+            <form action="{% url 'confirm_delivery' active_assignment.id %}" method="POST" enctype="multipart/form-data" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+              {% csrf_token %}
+              <input type="text" name="delivery_pin" placeholder="4-digit PIN" maxlength="6" class="form-control" style="max-width: 115px;" required>
+              <input type="text" name="delivery_notes" placeholder="Drop-off note (e.g. Left at door)" class="form-control" style="max-width: 210px;" required>
+              <input type="file" name="proof_of_delivery_image" accept="image/*" class="form-control" style="max-width: 200px; font-size: 0.78rem;" title="Optional Doorstep Photo Proof">
+              <button type="submit" class="btn btn-primary">
+                ✓ Verify PIN &amp; Complete
+              </button>
+            </form>
+          {% endif %}
+        </div>
       </div>
     </div>
   {% endif %}
@@ -174,4 +206,35 @@
   </div>
 
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function pingCourierGps(assignmentId) {
+  const btn = document.getElementById('gpsPingBtn');
+  if (btn) btn.textContent = '📡 Updating GPS...';
+  const sendCoords = (lat, lng) => {
+    const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    fetch(`/delivery-portal/assignments/${assignmentId}/location/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrf },
+      body: new URLSearchParams({ latitude: lat.toFixed(6), longitude: lng.toFixed(6) }).toString()
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (btn) btn.textContent = data.success ? `✓ GPS Synced (${data.latitude}, ${data.longitude})` : '📡 Share Live GPS Ping';
+    })
+    .catch(() => { if (btn) btn.textContent = '📡 Share Live GPS Ping'; });
+  };
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      pos => sendCoords(pos.coords.latitude, pos.coords.longitude),
+      () => sendCoords(12.971600, 77.594600),
+      { timeout: 4000 }
+    );
+  } else {
+    sendCoords(12.971600, 77.594600);
+  }
+}
+</script>
 {% endblock %}

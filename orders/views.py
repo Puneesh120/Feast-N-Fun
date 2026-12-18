@@ -222,6 +222,18 @@ def order_history_view(request):
 
 
 @login_required
+def order_receipt_view(request, order_id):
+    order = get_object_or_404(
+        Order.objects.select_related('restaurant', 'payment').prefetch_related('items__addons'),
+        id=order_id
+    )
+    if order.customer != request.user and not request.user.is_admin_role():
+        messages.error(request, "You do not have permission to view this receipt.")
+        return redirect('landing')
+    return render(request, 'orders/order_receipt.html', {'order': order})
+
+
+@login_required
 def reorder_view(request, order_id):
     order = get_object_or_404(Order, id=order_id, customer=request.user)
     cart = get_current_cart(request)

@@ -25,9 +25,13 @@ def add_to_cart_view(request):
     if request.method != 'POST':
         return redirect('restaurant_list')
 
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', '')
     cart = get_current_cart(request)
     item_id = request.POST.get('item_id')
-    quantity = int(request.POST.get('quantity', 1))
+    try:
+        quantity = max(1, min(20, int(request.POST.get('quantity', 1))))
+    except (TypeError, ValueError):
+        quantity = 1
     variant_id = request.POST.get('variant_id') or None
     addon_ids = request.POST.getlist('addon_ids')
     instructions = request.POST.get('instructions', '').strip()
@@ -40,6 +44,21 @@ def add_to_cart_view(request):
         addon_ids=addon_ids,
         instructions=instructions
     )
+
+    if is_ajax:
+        from django.http import JsonResponse
+        totals = CartService.calculate_totals(cart)
+        return JsonResponse({
+            'success': success,
+            'error': error,
+            'message': f"Added '{cart_item.item.name}' to cart." if success else error,
+            'cart_item_id': cart_item.id if cart_item else None,
+            'item_id': int(item_id) if item_id else None,
+            'item_qty': cart_item.quantity if cart_item else 0,
+            'cart_item_count': cart.total_items,
+            'cart_subtotal': str(totals['subtotal']),
+            'final_total': str(totals['final_total']),
+        }, status=200 if success else 400)
 
     if success:
         messages.success(request, f"Added '{cart_item.item.name}' to your cart.")
@@ -75,29 +94,70 @@ def update_cart_item_view(request, item_id):
     if request.method != 'POST':
         return redirect('cart_view')
 
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', '')
     cart = get_current_cart(request)
     cart_item = get_object_or_404(CartItem, id=item_id, cart=cart)
     action = request.POST.get('action')
+    new_qty = cart_item.quantity
+    removed = False
 
     if action == 'increase':
-        cart_item.quantity += 1
+        cart_item.quantity = min(20, cart_item.quantity + 1)
         cart_item.save()
+        new_qty = cart_item.quantity
     elif action == 'decrease':
         if cart_item.quantity > 1:
             cart_item.quantity -= 1
             cart_item.save()
+            new_qty = cart_item.quantity
         else:
             cart_item.delete()
+            new_qty = 0
+            removed = True
     elif action == 'remove':
         cart_item.delete()
+        new_qty = 0
+        removed = True
 
     # If cart is now empty, reset restaurant association
     if not cart.items.exists():
         cart.restaurant = None
         cart.applied_coupon_code = ""
+        cart.delivery_tip = 0
         cart.save()
 
+    if is_ajax:
+        from django.http import JsonResponse
+        totals = CartService.calculate_totals(cart)
+        return JsonResponse({
+            'success': True,
+            'cart_item_id': item_id,
+            'new_qty': new_qty,
+            'removed': removed,
+            'cart_item_count': cart.total_items,
+            'cart_subtotal': str(totals['subtotal']),
+            'final_total': str(totals['final_total']),
+        })
+
     return redirect('cart_view')
+
+
+def set_delivery_tip_view(request):
+    if request.method == 'POST':
+        from decimal import Decimal, InvalidOperation
+        cart = get_current_cart(request)
+        raw_tip = request.POST.get('delivery_tip', '0').strip()
+        try:
+            tip = max(Decimal('0.00'), min(Decimal('500.00'), Decimal(raw_tip)))
+        except InvalidOperation:
+            tip = Decimal('0.00')
+        cart.delivery_tip = tip.quantize(Decimal('0.01'))
+        cart.save(update_fields=['delivery_tip', 'updated_at'])
+        if tip > 0:
+            messages.success(request, f"Thank you! Added ₹{tip} tip for your delivery captain.")
+        else:
+            messages.info(request, "Delivery captain tip removed.")
+    return redirect(request.META.get('HTTP_REFERER') or 'cart_view')
 
 
 def apply_coupon_view(request):
@@ -112,14 +172,9 @@ def apply_coupon_view(request):
         messages.error(request, f"Coupon code '{code}' is invalid or expired.")
         return redirect('cart_view')
 
-    is_valid, reason = coupon.is_currently_valid()
-    if not is_valid:
+    ok, disc, reason = CartService.validate_coupon_for_cart(coupon, cart, user=request.user)
+    if not ok:
         messages.error(request, reason)
-        return redirect('cart_view')
-
-    disc, min_err = coupon.calculate_discount(cart.subtotal)
-    if min_err:
-        messages.error(request, min_err)
         return redirect('cart_view')
 
     cart.applied_coupon_code = code

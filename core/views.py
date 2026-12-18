@@ -9,6 +9,7 @@ from restaurants.models import Restaurant
 from accounts.models import User, DeliveryPartnerProfile
 from promotions.models import Coupon
 from reviews.models import Review
+from support.models import SupportTicket, AuditLog
 
 
 @login_required
@@ -27,14 +28,13 @@ def admin_portal_dashboard(request):
     active_couriers = DeliveryPartnerProfile.objects.filter(is_approved=True).count()
     platform_avg_rating = Restaurant.objects.aggregate(Avg('average_rating'))['average_rating__avg'] or Decimal('4.8')
 
-    # Recent Orders across platform
     recent_platform_orders = Order.objects.select_related('restaurant', 'customer').order_by('-created_at')[:10]
-
-    # Active Promotions
     active_coupons = Coupon.objects.all().order_by('-created_at')[:6]
-
-    # Recent Reviews for Moderation
     recent_reviews = Review.objects.select_related('customer', 'restaurant', 'order').order_by('-created_at')[:6]
+    partner_profiles = DeliveryPartnerProfile.objects.select_related('user').order_by('is_approved', '-created_at')[:12]
+    managed_restaurants = Restaurant.objects.all().order_by('-is_active', 'name')
+    open_tickets = SupportTicket.objects.exclude(status=SupportTicket.Status.CLOSED).select_related('user', 'order')[:8]
+    audit_logs = AuditLog.objects.select_related('user').all()[:10]
 
     context = {
         'gmv': gmv,
@@ -47,6 +47,10 @@ def admin_portal_dashboard(request):
         'recent_orders': recent_platform_orders,
         'active_coupons': active_coupons,
         'recent_reviews': recent_reviews,
+        'partner_profiles': partner_profiles,
+        'managed_restaurants': managed_restaurants,
+        'open_tickets': open_tickets,
+        'audit_logs': audit_logs,
     }
     return render(request, 'admin_portal/dashboard.html', context)
 
@@ -66,6 +70,78 @@ def admin_moderate_review(request, review_id):
             review.moderation_status = Review.ModerationStatus.REJECTED
             messages.warning(request, f"Review #{review.id} rejected and hidden.")
         review.save()
+        AuditLog.objects.create(
+            user=request.user,
+            action=f"REVIEW_{action}",
+            resource_type="Review",
+            resource_id=str(review.id),
+            details=f"Moderated review #{review.id} on {review.restaurant.name}",
+            ip_address=request.META.get('REMOTE_ADDR'),
+        )
+
+    return redirect('admin_portal_dashboard')
+
+
+@login_required
+def admin_toggle_partner_approval(request, profile_id):
+    if not request.user.is_admin_role():
+        return redirect('landing')
+
+    if request.method == 'POST':
+        profile = get_object_or_404(DeliveryPartnerProfile, id=profile_id)
+        profile.is_approved = not profile.is_approved
+        if not profile.is_approved:
+            profile.is_available = False
+        profile.save(update_fields=['is_approved', 'is_available', 'updated_at'])
+        AuditLog.objects.create(
+            user=request.user,
+            action="PARTNER_APPROVED" if profile.is_approved else "PARTNER_SUSPENDED",
+            resource_type="DeliveryPartnerProfile",
+            resource_id=str(profile.id),
+            details=f"Partner {profile.user.username} approval -> {profile.is_approved}",
+            ip_address=request.META.get('REMOTE_ADDR'),
+        )
+        messages.success(request, f"Courier {profile.user.username} is now {'Approved' if profile.is_approved else 'Suspended'}.")
+
+    return redirect('admin_portal_dashboard')
+
+
+@login_required
+def admin_update_restaurant(request, restaurant_id):
+    if not request.user.is_admin_role():
+        return redirect('landing')
+
+    if request.method == 'POST':
+        rest = get_object_or_404(Restaurant, id=restaurant_id)
+        action = request.POST.get('action', 'toggle_active')
+        if action == 'commission':
+            try:
+                rate = max(Decimal('0.00'), min(Decimal('40.00'), Decimal(request.POST.get('commission_percentage', '15.00'))))
+                rest.commission_percentage = rate.quantize(Decimal('0.01'))
+                rest.save(update_fields=['commission_percentage', 'updated_at'])
+                AuditLog.objects.create(
+                    user=request.user,
+                    action="RESTAURANT_COMMISSION_UPDATED",
+                    resource_type="Restaurant",
+                    resource_id=str(rest.id),
+                    details=f"Commission for {rest.name} set to {rest.commission_percentage}%",
+                    ip_address=request.META.get('REMOTE_ADDR'),
+                )
+                messages.success(request, f"Commission for {rest.name} updated to {rest.commission_percentage}%.")
+            except Exception:
+                messages.error(request, "Invalid commission rate.")
+        else:
+            rest.is_active = not rest.is_active
+            rest.save(update_fields=['is_active', 'updated_at'])
+            AuditLog.objects.create(
+                user=request.user,
+                action="RESTAURANT_ACTIVATED" if rest.is_active else "RESTAURANT_SUSPENDED",
+                resource_type="Restaurant",
+                resource_id=str(rest.id),
+                details=f"{rest.name} active state -> {rest.is_active}",
+                ip_address=request.META.get('REMOTE_ADDR'),
+            )
+            messages.info(request, f"{rest.name} is now {'Active' if rest.is_active else 'Suspended'}.")
 
     return redirect('admin_portal_dashboard')
 

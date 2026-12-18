@@ -56,6 +56,12 @@
         </a>
 
         {% if user.is_authenticated %}
+          <a href="{% url 'notification_list' %}" class="btn btn-secondary btn-sm" aria-label="Notifications" title="Order & Delivery Notifications">
+            <span>🔔</span>
+            {% if unread_notifications_count > 0 %}
+              <span class="badge badge-primary" style="margin-left: 3px;">{{ unread_notifications_count }}</span>
+            {% endif %}
+          </a>
           <!-- Portal Shortcuts based on Role -->
           {% if is_restaurant_staff %}
             <a href="{% url 'restaurant_portal_dashboard' %}" class="btn btn-outline btn-sm">Kitchen Portal</a>
@@ -123,6 +129,7 @@
             <li><a href="{% url 'restaurant_list' %}?dietary=VEG">Botanical &amp; Plant-Based</a></li>
             <li><a href="{% url 'restaurant_list' %}?sort=rating">Top Rated Dining</a></li>
             <li><a href="{% url 'restaurant_list' %}?sort=prep_time">Under 30 Minutes</a></li>
+            <li><a href="{% url 'support_center' %}">Help &amp; Order Support</a></li>
           </ul>
         </div>
 

@@ -100,11 +100,17 @@
               Drop-off: {{ order.delivery_street }}, {{ order.delivery_city }}
             </div>
 
-            <div style="display: flex; gap: 0.5rem;">
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
               {% if order.status == 'PLACED' %}
-                <form action="{% url 'restaurant_portal_transition_order' order.id %}" method="POST">
+                <form action="{% url 'restaurant_portal_transition_order' order.id %}" method="POST" style="display: flex; gap: 0.4rem; align-items: center;">
                   {% csrf_token %}
                   <input type="hidden" name="new_status" value="CONFIRMED">
+                  <select name="prep_time_minutes" class="form-select" style="padding: 0.3rem 0.5rem; font-size: 0.8rem;" title="Kitchen Prep Time">
+                    <option value="15">Prep: 15m</option>
+                    <option value="25" selected>Prep: 25m</option>
+                    <option value="35">Prep: 35m</option>
+                    <option value="45">Prep: 45m</option>
+                  </select>
                   <button type="submit" class="btn btn-primary btn-sm">Confirm &amp; Accept</button>
                 </form>
 
@@ -155,4 +161,15 @@
   {% endif %}
 
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Refresh incoming kitchen queue automatically every 15s and notify if new PLACED orders wait
+setInterval(() => {
+  if (!document.hidden && !document.querySelector('input:focus, select:focus')) {
+    window.location.reload();
+  }
+}, 15000);
+</script>
 {% endblock %}

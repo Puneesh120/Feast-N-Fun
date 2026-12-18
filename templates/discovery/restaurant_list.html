@@ -54,6 +54,7 @@
         <div style="flex: 1; min-width: 180px;">
           <select name="sort" class="form-select" onchange="this.form.submit()">
             <option value="relevance" {% if selected_sort == 'relevance' %}selected{% endif %}>Sort: Recommended</option>
+            <option value="nearest" {% if selected_sort == 'nearest' %}selected{% endif %}>Sort: Nearest to Me</option>
             <option value="rating" {% if selected_sort == 'rating' %}selected{% endif %}>Sort: Highest Rated</option>
             <option value="prep_time" {% if selected_sort == 'prep_time' %}selected{% endif %}>Sort: Fastest Delivery</option>
             <option value="reviews" {% if selected_sort == 'reviews' %}selected{% endif %}>Sort: Most Popular</option>
@@ -142,7 +143,7 @@
               </div>
             {% endif %}
             <div class="restaurant-badge-time">
-              ⏱ {{ restaurant.delivery_estimate_display }}
+              ⏱ {{ restaurant.delivery_estimate_display }} &bull; 📍 {{ restaurant.distance_km }} km
             </div>
           </div>
           <div class="restaurant-content">
