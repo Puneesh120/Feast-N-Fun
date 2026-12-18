@@ -173,8 +173,29 @@ class ApiSearchView(views.APIView):
         )
         return Response({
             'query': q,
-            'restaurants': RestaurantListSerializer(restaurants, many=True).data,
-            'dishes': MenuItemSerializer(dishes, many=True).data,
+            'restaurants': [
+                {
+                    'id': r.id,
+                    'name': r.name,
+                    'slug': r.slug,
+                    'average_rating': str(r.average_rating),
+                    'delivery_estimate': r.delivery_estimate_display,
+                    'cover_image': r.cover_image.url if r.cover_image else '',
+                }
+                for r in restaurants[:8]
+            ],
+            'dishes': [
+                {
+                    'id': d.id,
+                    'name': d.name,
+                    'base_price': str(d.base_price),
+                    'dietary_type': d.dietary_type,
+                    'restaurant_name': d.restaurant.name,
+                    'restaurant_slug': d.restaurant.slug,
+                    'image': d.image.url if d.image else '',
+                }
+                for d in dishes[:10]
+            ],
         })
 
 

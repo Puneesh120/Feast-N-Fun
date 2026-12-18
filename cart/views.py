@@ -58,6 +58,16 @@ def add_to_cart_view(request):
             'cart_item_count': cart.total_items,
             'cart_subtotal': str(totals['subtotal']),
             'final_total': str(totals['final_total']),
+            'sidebar_items': [
+                {
+                    'id': ci.id,
+                    'name': ci.item.name,
+                    'variant': ci.variant.name if ci.variant else '',
+                    'qty': ci.quantity,
+                    'line_total': str(ci.line_total),
+                }
+                for ci in cart.items.select_related('item', 'variant').all()
+            ],
         }, status=200 if success else 400)
 
     if success:
@@ -137,6 +147,16 @@ def update_cart_item_view(request, item_id):
             'cart_item_count': cart.total_items,
             'cart_subtotal': str(totals['subtotal']),
             'final_total': str(totals['final_total']),
+            'sidebar_items': [
+                {
+                    'id': ci.id,
+                    'name': ci.item.name,
+                    'variant': ci.variant.name if ci.variant else '',
+                    'qty': ci.quantity,
+                    'line_total': str(ci.line_total),
+                }
+                for ci in cart.items.select_related('item', 'variant').all()
+            ],
         })
 
     return redirect('cart_view')

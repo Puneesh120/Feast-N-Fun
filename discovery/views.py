@@ -6,7 +6,7 @@ from restaurants.models import Restaurant, Cuisine
 from menu.models import MenuItem, MenuCategory
 from discovery.models import FoodCollection, SearchHistory
 from promotions.models import Coupon
-from reviews.models import Review
+from reviews.models import Review, FavoriteRestaurant
 
 BENGALURU_HUB_COORDS = {
     'indiranagar': (12.9784, 77.6408),
@@ -67,12 +67,40 @@ def _build_keyword_q(keywords):
     return q_obj
 
 
+def _attach_card_badges(restaurants_list, user):
+    """Attach Swiggy/Zomato-style offer ribbons and user favorite state to restaurant cards."""
+    active_coupons = list(Coupon.objects.filter(is_active=True).order_by('-discount_value'))
+    platform_offer = next((c for c in active_coupons if c.restaurant_id is None), None)
+    rest_offers = {}
+    for c in active_coupons:
+        if c.restaurant_id and c.restaurant_id not in rest_offers:
+            rest_offers[c.restaurant_id] = c
+
+    fav_ids = set()
+    if user and user.is_authenticated:
+        fav_ids = set(FavoriteRestaurant.objects.filter(user=user).values_list('restaurant_id', flat=True))
+
+    def _fmt_coupon(c):
+        if not c:
+            return ""
+        if c.discount_type == Coupon.DiscountType.PERCENTAGE:
+            return f"{int(c.discount_value)}% OFF • {c.code}"
+        return f"FLAT ₹{int(c.discount_value)} OFF • {c.code}"
+
+    default_label = _fmt_coupon(platform_offer)
+    for rest in restaurants_list:
+        coupon = rest_offers.get(rest.id) or platform_offer
+        rest.offer_badge = _fmt_coupon(coupon) or default_label
+        rest.is_favorited = (rest.id in fav_ids)
+
+
 def landing_view(request):
     """
     Feast N Fun Homepage / Discovery Landing View — shows all active restaurants, collections, and trending dishes.
     """
     collections = FoodCollection.objects.filter(is_active=True, restaurants__isnull=False).distinct()
-    featured_restaurants = Restaurant.objects.filter(is_active=True).prefetch_related('cuisines').order_by('-is_featured', '-average_rating', 'name')
+    featured_restaurants = list(Restaurant.objects.filter(is_active=True).prefetch_related('cuisines').order_by('-is_featured', '-average_rating', 'name'))
+    _attach_card_badges(featured_restaurants, request.user)
     cuisines = Cuisine.objects.all()
     trending_dishes = MenuItem.objects.filter(is_featured=True, is_available=True).select_related('restaurant', 'category')
     active_promos = Coupon.objects.filter(is_active=True)
@@ -138,6 +166,9 @@ def restaurant_list_view(request):
     collection_slug = request.GET.get('collection', '').strip()
     dietary = request.GET.get('dietary', '').strip().upper()
     price_tier = request.GET.get('price_tier', '').strip()
+    fast_only = request.GET.get('fast', '').strip() == '1'
+    rating_min = request.GET.get('rating_min', '').strip()
+    offers_only = request.GET.get('offers', '').strip() == '1'
     sort = request.GET.get('sort', 'relevance').strip()
 
     if query:
@@ -166,6 +197,19 @@ def restaurant_list_view(request):
     if price_tier:
         queryset = queryset.filter(price_tier=price_tier)
 
+    if fast_only:
+        queryset = queryset.filter(estimated_delivery_max__lte=35)
+
+    if rating_min:
+        try:
+            queryset = queryset.filter(average_rating__gte=float(rating_min))
+        except ValueError:
+            pass
+
+    if offers_only:
+        if not Coupon.objects.filter(is_active=True, restaurant__isnull=True).exists():
+            queryset = queryset.filter(exclusive_coupons__is_active=True).distinct()
+
     # STRICT Dietary Section Rules: zero mismatch!
     if dietary == 'VEG':
         # Only 100% Pure Veg kitchens (exclude kitchens serving Non-Veg or Egg)
@@ -193,6 +237,7 @@ def restaurant_list_view(request):
         queryset = queryset.order_by('has_non_veg', '-is_featured', '-average_rating') if dietary == 'VEG' else queryset.order_by('-is_featured', '-average_rating')
 
     restaurants_list = list(queryset)
+    _attach_card_badges(restaurants_list, request.user)
     user_loc = request.session.get('customer_location') or request.COOKIES.get('savorly_location') or 'Indiranagar, Bengaluru'
     u_lat, u_lng = _resolve_hub_coords(user_loc)
 
@@ -249,6 +294,9 @@ def restaurant_list_view(request):
         'selected_collection': collection_slug,
         'selected_dietary': dietary,
         'selected_price_tier': price_tier,
+        'selected_fast': fast_only,
+        'selected_rating_min': rating_min,
+        'selected_offers': offers_only,
         'selected_sort': sort,
         'total_count': len(restaurants_list),
         'detail_query_string': detail_query_string,
@@ -322,15 +370,20 @@ def restaurant_detail_view(request, slug):
 
     # Map current cart item quantities per dish so menu displays live -/+ steppers
     from cart.models import Cart
+    from cart.services import CartService
     cart = None
     if request.user.is_authenticated:
-        cart = Cart.objects.filter(user=request.user).prefetch_related('items').first()
+        cart = Cart.objects.filter(user=request.user).prefetch_related('items__item', 'items__variant').first()
     elif request.session.session_key:
-        cart = Cart.objects.filter(session_key=request.session.session_key, user__isnull=True).prefetch_related('items').first()
+        cart = Cart.objects.filter(session_key=request.session.session_key, user__isnull=True).prefetch_related('items__item', 'items__variant').first()
 
     cart_item_map = {}
+    sidebar_cart_items = []
+    sidebar_cart_totals = None
     if cart and cart.restaurant_id == restaurant.id:
-        for ci in cart.items.all():
+        sidebar_cart_items = list(cart.items.all())
+        sidebar_cart_totals = CartService.calculate_totals(cart)
+        for ci in sidebar_cart_items:
             if ci.item_id not in cart_item_map:
                 cart_item_map[ci.item_id] = {'qty': 0, 'cart_item_id': ci.id}
             cart_item_map[ci.item_id]['qty'] += ci.quantity
@@ -340,6 +393,10 @@ def restaurant_detail_view(request, slug):
             info = cart_item_map.get(item.id)
             item.cart_qty = info['qty'] if info else 0
             item.cart_item_id = info['cart_item_id'] if info else None
+
+    is_favorited = False
+    if request.user.is_authenticated:
+        is_favorited = FavoriteRestaurant.objects.filter(user=request.user, restaurant=restaurant).exists()
 
     context = {
         'restaurant': restaurant,
@@ -352,5 +409,8 @@ def restaurant_detail_view(request, slug):
         'collection_slug': collection_slug,
         'active_collection': active_collection,
         'cart_item_map': cart_item_map,
+        'sidebar_cart_items': sidebar_cart_items,
+        'sidebar_cart_totals': sidebar_cart_totals,
+        'is_favorited': is_favorited,
     }
     return render(request, 'discovery/restaurant_detail.html', context)

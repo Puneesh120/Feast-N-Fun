@@ -429,7 +429,7 @@ function detectUserLocation(isUserInitiated = true) {
   }
 }
 
-// Initialise saved or auto-detected location on page load
+// Initialise saved or auto-detected location on page load + live search autocomplete
 document.addEventListener('DOMContentLoaded', () => {
   const saved = localStorage.getItem('savorly_blr_location');
   if (saved) {
@@ -438,4 +438,84 @@ document.addEventListener('DOMContentLoaded', () => {
     // First visit: attempt automatic location detection once
     detectUserLocation(false);
   }
+  initLiveSearchAutocomplete();
 });
+
+window.showSavorlyToast = function(message, isError = false, cartUrl = '/cart/') {
+  document.querySelectorAll('.savorly-toast').forEach(el => el.remove());
+  const toast = document.createElement('div');
+  toast.className = `savorly-toast ${isError ? 'error' : ''}`;
+  toast.innerHTML = `
+    <span>${isError ? '⚠️' : '✓'} ${message}</span>
+    <a href="${cartUrl}">View Cart &rarr;</a>
+  `;
+  document.body.appendChild(toast);
+  setTimeout(() => {
+    toast.style.transition = 'opacity 0.3s ease';
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 3800);
+};
+
+function initLiveSearchAutocomplete() {
+  document.querySelectorAll('input[data-live-search]').forEach(input => {
+    const parent = input.parentElement;
+    if (!parent) return;
+    if (getComputedStyle(parent).position === 'static') {
+      parent.style.position = 'relative';
+    }
+    const box = document.createElement('div');
+    box.className = 'search-autocomplete-box';
+    parent.appendChild(box);
+
+    let timer = null;
+    input.addEventListener('input', () => {
+      const q = input.value.trim();
+      clearTimeout(timer);
+      if (q.length < 2) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      timer = setTimeout(async () => {
+        try {
+          const resp = await fetch(`/api/v1/search/?q=${encodeURIComponent(q)}`);
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const rests = data.restaurants || [];
+          const dishes = data.dishes || [];
+          if (!rests.length && !dishes.length) {
+            box.innerHTML = `<div style="padding:0.85rem;font-size:0.85rem;color:var(--text-muted);">No matching kitchens or dishes found for "${q}"</div>`;
+            box.style.display = 'block';
+            return;
+          }
+          let html = '';
+          if (rests.length) {
+            html += `<div class="search-ac-section-title">Bengaluru Kitchens</div>`;
+            html += rests.slice(0, 4).map(r => `
+              <a href="/restaurants/${r.slug}/" class="search-ac-item">
+                <div><strong>${r.name}</strong><div style="font-size:0.75rem;color:var(--text-muted);">★ ${r.average_rating} &bull; ${r.delivery_estimate}</div></div>
+                <span style="font-size:0.78rem;color:var(--action-primary);font-weight:700;">Menu &rarr;</span>
+              </a>`).join('');
+          }
+          if (dishes.length) {
+            html += `<div class="search-ac-section-title">Matching Dishes</div>`;
+            html += dishes.slice(0, 5).map(d => `
+              <a href="/restaurants/${d.restaurant_slug}/?menu_q=${encodeURIComponent(d.name)}" class="search-ac-item">
+                <div><strong>${d.name}</strong><div style="font-size:0.75rem;color:var(--text-muted);">at ${d.restaurant_name}</div></div>
+                <span style="font-weight:800;color:var(--action-primary);font-size:0.85rem;">₹${d.base_price}</span>
+              </a>`).join('');
+          }
+          box.innerHTML = html;
+          box.style.display = 'block';
+        } catch (e) {}
+      }, 220);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!parent.contains(e.target)) {
+        box.style.display = 'none';
+      }
+    });
+  });
+}

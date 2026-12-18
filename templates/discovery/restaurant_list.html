@@ -42,13 +42,15 @@
       
       <!-- Top Row: Search & Sorting -->
       <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-        <div style="flex: 2; min-width: 260px;">
+        <div style="flex: 2; min-width: 240px; position: relative;">
           <input 
             type="text" 
             name="q" 
             value="{{ selected_query }}" 
             placeholder="Search by restaurant name, biryani, dosa, or cuisine..." 
             class="form-control"
+            data-live-search
+            autocomplete="off"
           >
         </div>
         <div style="flex: 1; min-width: 180px;">
@@ -68,7 +70,29 @@
         </div>
       </div>
 
-      <!-- Quick Filter Pills: Cuisines & Dietary -->
+      <!-- Swiggy / Zomato One-Tap Filter Chips -->
+      <div class="quick-filter-chips">
+        <a href="{% url 'restaurant_list' %}?sort=nearest{% if selected_dietary %}&dietary={{ selected_dietary }}{% endif %}{% if selected_collection %}&collection={{ selected_collection }}{% endif %}" class="quick-chip {% if selected_sort == 'nearest' %}active{% endif %}">
+          📍 Nearest First
+        </a>
+        <a href="{% url 'restaurant_list' %}?{% if not selected_fast %}fast=1&{% endif %}{% if selected_dietary %}dietary={{ selected_dietary }}&{% endif %}{% if selected_collection %}collection={{ selected_collection }}{% endif %}" class="quick-chip {% if selected_fast %}active{% endif %}">
+          ⚡ Fast Delivery (≤35m)
+        </a>
+        <a href="{% url 'restaurant_list' %}?{% if selected_rating_min != '4.5' %}rating_min=4.5&{% endif %}{% if selected_dietary %}dietary={{ selected_dietary }}&{% endif %}{% if selected_collection %}collection={{ selected_collection }}{% endif %}" class="quick-chip {% if selected_rating_min == '4.5' %}active{% endif %}">
+          ★ Rated 4.5+
+        </a>
+        <a href="{% url 'restaurant_list' %}?{% if not selected_offers %}offers=1&{% endif %}{% if selected_dietary %}dietary={{ selected_dietary }}&{% endif %}{% if selected_collection %}collection={{ selected_collection }}{% endif %}" class="quick-chip {% if selected_offers %}active{% endif %}">
+          🏷️ Great Offers
+        </a>
+        <a href="{% url 'restaurant_list' %}{% if selected_dietary == 'VEG' %}{% if selected_collection %}?collection={{ selected_collection }}{% endif %}{% else %}?dietary=VEG{% if selected_collection %}&collection={{ selected_collection }}{% endif %}{% if selected_cuisine %}&cuisine={{ selected_cuisine }}{% endif %}{% if selected_query %}&q={{ selected_query|urlencode }}{% endif %}{% endif %}" class="quick-chip {% if selected_dietary == 'VEG' %}active-veg{% endif %}">
+          <span class="diet-icon diet-icon-veg" style="width:12px;height:12px;"></span> Pure Veg Only
+        </a>
+        <a href="{% url 'restaurant_list' %}{% if selected_dietary == 'NON_VEG' %}{% if selected_collection %}?collection={{ selected_collection }}{% endif %}{% else %}?dietary=NON_VEG{% if selected_collection %}&collection={{ selected_collection }}{% endif %}{% if selected_cuisine %}&cuisine={{ selected_cuisine }}{% endif %}{% if selected_query %}&q={{ selected_query|urlencode }}{% endif %}{% endif %}" class="quick-chip {% if selected_dietary == 'NON_VEG' %}active-nonveg{% endif %}">
+          <span class="diet-icon diet-icon-nonveg" style="width:12px;height:12px;"></span> Non-Veg Only
+        </a>
+      </div>
+
+      <!-- Quick Filter Pills: Cuisines -->
       <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
         <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-right: 4px;">Cuisines:</span>
         {% for cuisine in cuisines %}
@@ -78,18 +102,6 @@
             {{ cuisine.name }}
           </a>
         {% endfor %}
-
-        <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-left: 12px; margin-right: 4px;">Dietary:</span>
-        <a href="{% url 'restaurant_list' %}{% if selected_dietary == 'VEG' %}{% if selected_collection %}?collection={{ selected_collection }}{% endif %}{% else %}?dietary=VEG{% if selected_collection %}&collection={{ selected_collection }}{% endif %}{% if selected_cuisine %}&cuisine={{ selected_cuisine }}{% endif %}{% if selected_query %}&q={{ selected_query|urlencode }}{% endif %}{% endif %}" 
-           class="badge badge-veg" 
-           style="{% if selected_dietary == 'VEG' %}box-shadow: 0 0 0 2px var(--status-veg); font-weight: 800; background: #E6F7F0;{% endif %}">
-          <span class="diet-icon diet-icon-veg"></span> Pure Veg Only
-        </a>
-        <a href="{% url 'restaurant_list' %}{% if selected_dietary == 'NON_VEG' %}{% if selected_collection %}?collection={{ selected_collection }}{% endif %}{% else %}?dietary=NON_VEG{% if selected_collection %}&collection={{ selected_collection }}{% endif %}{% if selected_cuisine %}&cuisine={{ selected_cuisine }}{% endif %}{% if selected_query %}&q={{ selected_query|urlencode }}{% endif %}{% endif %}" 
-           class="badge badge-nonveg" 
-           style="{% if selected_dietary == 'NON_VEG' %}box-shadow: 0 0 0 2px var(--status-nonveg); font-weight: 800; background: #FDECEC;{% endif %}">
-          <span class="diet-icon diet-icon-nonveg"></span> Non-Veg Only
-        </a>
       </div>
 
     </form>
@@ -136,10 +148,20 @@
               </div>
             {% endif %}
             {% if restaurant.is_pure_veg %}
-              <div style="position: absolute; top: 10px; left: 10px;">
+              <div style="position: absolute; top: 10px; left: 10px; z-index: 2;">
                 <span class="badge badge-veg" style="background: rgba(255, 255, 255, 0.96); font-size: 0.72rem;">
                   <span class="diet-icon diet-icon-veg" style="width: 13px; height: 13px;"></span> Pure Veg
                 </span>
+              </div>
+            {% endif %}
+            {% if user.is_authenticated %}
+              <a href="{% url 'toggle_favorite' restaurant.id %}" class="fav-heart-btn {% if restaurant.is_favorited %}favorited{% endif %}" title="Save to favorites" aria-label="Toggle favorite">
+                {% if restaurant.is_favorited %}♥{% else %}♡{% endif %}
+              </a>
+            {% endif %}
+            {% if restaurant.offer_badge %}
+              <div class="restaurant-offer-ribbon">
+                🏷️ {{ restaurant.offer_badge }}
               </div>
             {% endif %}
             <div class="restaurant-badge-time">

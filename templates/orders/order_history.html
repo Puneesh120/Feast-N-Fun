@@ -31,10 +31,12 @@
                 </span>
               {% endif %}
             </div>
-            <!-- Delivery Address Snippet -->
-            <div style="font-size: 0.85rem; color: var(--text-primary); margin-top: 6px; display: flex; align-items: center; gap: 6px;">
+            <div style="font-size: 0.85rem; color: var(--text-primary); margin-top: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
               <span>📍 <strong>Delivered to:</strong></span>
               <span>{{ order.recipient_name }} &bull; {{ order.delivery_street }}, {{ order.delivery_city }} ({{ order.delivery_postal_code }})</span>
+              {% if order.delivery_pin and order.is_active %}
+                <span class="badge badge-primary" style="font-size: 0.72rem;">🔐 PIN: {{ order.delivery_pin }}</span>
+              {% endif %}
             </div>
             <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
               {% for itm in order.items.all %}
@@ -43,7 +45,7 @@
             </div>
           </div>
 
-          <div style="display: flex; gap: 0.75rem;">
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
             {% if order.payment and order.payment.status != 'COMPLETED' and order.payment.payment_method != 'COD' and order.status != 'CANCELLED' and order.status != 'REJECTED' %}
               <a href="{% url 'payment_checkout' order.id %}" class="btn btn-primary btn-sm">
                 Pay Now &rarr;
@@ -51,6 +53,9 @@
             {% endif %}
             <a href="{% url 'order_tracking' order.id %}" class="btn btn-primary btn-sm">
               Track Order &rarr;
+            </a>
+            <a href="{% url 'order_receipt' order.id %}" class="btn btn-outline btn-sm">
+              🧾 Invoice
             </a>
             <a href="{% url 'reorder' order.id %}" class="btn btn-secondary btn-sm">
               Reorder

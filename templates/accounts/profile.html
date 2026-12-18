@@ -116,7 +116,13 @@
           Member since: {{ user.date_joined|date:"M Y" }}
         </div>
         <a href="{% url 'order_history' %}" class="btn btn-secondary btn-sm" style="width: 100%; margin-bottom: 0.5rem;">
-          View Past Orders
+          🧾 View Past Orders &amp; Invoices
+        </a>
+        <a href="{% url 'notification_list' %}" class="btn btn-outline btn-sm" style="width: 100%; margin-bottom: 0.5rem;">
+          🔔 Order Notifications {% if unread_notifications_count > 0 %}({{ unread_notifications_count }}){% endif %}
+        </a>
+        <a href="{% url 'support_center' %}" class="btn btn-outline btn-sm" style="width: 100%;">
+          💬 Help &amp; Support Desk
         </a>
       </div>
 
@@ -186,21 +192,21 @@
 
       <div class="form-group">
         <label class="form-label" for="addr_street">Street Address &amp; Unit</label>
-        <input type="text" name="street_address" id="addr_street" class="form-control" placeholder="123 Orchard Lane, Apt 2B" required>
+        <input type="text" name="street_address" id="addr_street" class="form-control" placeholder="Flat 402, 12th Main Rd, Indiranagar" required>
       </div>
 
       <div class="grid-3">
         <div class="form-group">
           <label class="form-label" for="addr_lm">Landmark</label>
-          <input type="text" name="landmark" id="addr_lm" class="form-control">
+          <input type="text" name="landmark" id="addr_lm" class="form-control" placeholder="Near Metro Station">
         </div>
         <div class="form-group">
           <label class="form-label" for="addr_city">City</label>
-          <input type="text" name="city" id="addr_city" value="Metropolis" class="form-control" required>
+          <input type="text" name="city" id="addr_city" value="Bengaluru" class="form-control" required>
         </div>
         <div class="form-group">
           <label class="form-label" for="addr_zip">Postal Code</label>
-          <input type="text" name="postal_code" id="addr_zip" value="10001" class="form-control" required>
+          <input type="text" name="postal_code" id="addr_zip" value="560038" class="form-control" required>
         </div>
       </div>
 

@@ -24,7 +24,7 @@
     <div style="padding: var(--space-xl);">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1.5rem;">
         <div style="flex: 1; min-width: 0;">
-          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem; flex-wrap: wrap;">
             <span class="restaurant-rating">★ {{ restaurant.average_rating }}</span>
             <span style="font-size: 0.85rem; color: var(--text-secondary);">({{ restaurant.total_reviews }} verified reviews)</span>
             <span class="badge badge-primary">{{ restaurant.price_tier }}</span>
@@ -32,6 +32,11 @@
               <span class="badge badge-veg">Kitchen Open</span>
             {% else %}
               <span class="badge badge-warning">Currently Closed</span>
+            {% endif %}
+            {% if user.is_authenticated %}
+              <a href="{% url 'toggle_favorite' restaurant.id %}" class="badge" style="background: var(--bg-secondary); border: 1px solid var(--border-color); color: {% if is_favorited %}var(--action-primary){% else %}var(--text-primary){% endif %};">
+                {% if is_favorited %}♥ Saved{% else %}♡ Favorite{% endif %}
+              </a>
             {% endif %}
           </div>
           {% if not restaurant.cover_image %}
@@ -257,30 +262,47 @@
       </section>
     </div>
 
-    <!-- Right Column: Sticky Quick Order Cart Summary -->
+    <!-- Right Column: Sticky Live Cart Sidebar -->
     <aside style="position: sticky; top: 90px;">
-      <div class="card" style="background-color: var(--bg-card);">
+      <div class="card" id="sidebarCartCard" style="background-color: var(--bg-card);">
         <h3 style="font-size: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
           Your Order
         </h3>
-        {% if cart_item_count > 0 %}
-          <p style="font-size: 0.9rem; margin-bottom: 1rem;">
-            You have <strong>{{ cart_item_count }} item{{ cart_item_count|pluralize }}</strong> ready for checkout.
-          </p>
-          <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-weight: 700;">
-            <span>Subtotal:</span>
-            <span>₹{{ cart_total }}</span>
-          </div>
-          <a href="{% url 'cart_view' %}" class="btn btn-primary" style="width: 100%;">
-            Review Cart &amp; Checkout &rarr;
-          </a>
-        {% else %}
-          <div style="text-align: center; padding: 1.5rem 0;">
-            <span style="font-size: 2rem; display: block; margin-bottom: 0.5rem;">🛒</span>
-            <p style="font-size: 0.9rem;">Your cart is empty.</p>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">Select dishes from the menu to begin.</span>
-          </div>
-        {% endif %}
+        <div id="sidebarCartBody">
+          {% if sidebar_cart_items %}
+            <div style="display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 1rem;">
+              {% for ci in sidebar_cart_items %}
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.86rem; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border-light); gap: 0.5rem;">
+                  <div>
+                    <strong>{{ ci.quantity }}x</strong> {{ ci.item.name }}
+                    {% if ci.variant %}<span style="color: var(--text-muted); font-size: 0.78rem;"> ({{ ci.variant.name }})</span>{% endif %}
+                  </div>
+                  <strong style="white-space: nowrap;">₹{{ ci.line_total }}</strong>
+                </div>
+              {% endfor %}
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-weight: 800; font-size: 1.05rem;">
+              <span>Subtotal:</span>
+              <span style="color: var(--action-primary);">₹{{ sidebar_cart_totals.subtotal }}</span>
+            </div>
+            <a href="{% url 'cart_view' %}" class="btn btn-primary" style="width: 100%;">
+              Review Cart &amp; Checkout &rarr;
+            </a>
+          {% elif cart_item_count > 0 %}
+            <p style="font-size: 0.88rem; margin-bottom: 1rem; color: var(--text-secondary);">
+              Your cart currently holds <strong>{{ cart_item_count }} item{{ cart_item_count|pluralize }}</strong> from another kitchen.
+            </p>
+            <a href="{% url 'cart_view' %}" class="btn btn-secondary" style="width: 100%;">
+              View Current Cart &rarr;
+            </a>
+          {% else %}
+            <div style="text-align: center; padding: 1.5rem 0;">
+              <span style="font-size: 2rem; display: block; margin-bottom: 0.5rem;">🛒</span>
+              <p style="font-size: 0.9rem;">Your cart is empty.</p>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">Select dishes from the menu to begin.</span>
+            </div>
+          {% endif %}
+        </div>
       </div>
     </aside>
 
@@ -533,6 +555,31 @@ function renderDishStepper(itemId, cartItemId, qty) {
   }
 }
 
+function renderSidebarCart(items, subtotal) {
+  const bodyEl = document.getElementById('sidebarCartBody');
+  if (!bodyEl) return;
+  if (!items || items.length === 0) {
+    bodyEl.innerHTML = `
+      <div style="text-align: center; padding: 1.5rem 0;">
+        <span style="font-size: 2rem; display: block; margin-bottom: 0.5rem;">🛒</span>
+        <p style="font-size: 0.9rem;">Your cart is empty.</p>
+        <span style="font-size: 0.8rem; color: var(--text-muted);">Select dishes from the menu to begin.</span>
+      </div>`;
+    return;
+  }
+  const rows = items.map(ci => `
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.86rem; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border-light); gap: 0.5rem;">
+      <div><strong>${ci.qty}x</strong> ${ci.name}${ci.variant ? ` <span style="color:var(--text-muted);font-size:0.78rem;">(${ci.variant})</span>` : ''}</div>
+      <strong style="white-space: nowrap;">₹${ci.line_total}</strong>
+    </div>`).join('');
+  bodyEl.innerHTML = `
+    <div style="display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 1rem;">${rows}</div>
+    <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-weight: 800; font-size: 1.05rem;">
+      <span>Subtotal:</span><span style="color: var(--action-primary);">₹${subtotal}</span>
+    </div>
+    <a href="{% url 'cart_view' %}" class="btn btn-primary" style="width: 100%;">Review Cart &amp; Checkout &rarr;</a>`;
+}
+
 async function ajaxQuickAdd(itemId) {
   const body = new URLSearchParams({ item_id: itemId, quantity: 1 });
   const resp = await fetch("{% url 'add_to_cart' %}", {
@@ -546,11 +593,14 @@ async function ajaxQuickAdd(itemId) {
   });
   const data = await resp.json();
   if (!resp.ok || !data.success) {
-    alert(data.error || 'Could not add item to cart.');
+    if (window.showSavorlyToast) showSavorlyToast(data.error || 'Could not add item to cart.', true, "{% url 'cart_view' %}");
+    else alert(data.error || 'Could not add item to cart.');
     return;
   }
   renderDishStepper(itemId, data.cart_item_id, data.item_qty);
   syncCartBadges(data.cart_item_count, data.cart_subtotal);
+  renderSidebarCart(data.sidebar_items, data.cart_subtotal);
+  if (window.showSavorlyToast) showSavorlyToast(data.message, false, "{% url 'cart_view' %}");
 }
 
 async function ajaxStepCartItem(itemId, cartItemId, action) {
@@ -568,7 +618,29 @@ async function ajaxStepCartItem(itemId, cartItemId, action) {
   if (resp.ok && data.success) {
     renderDishStepper(itemId, cartItemId, data.new_qty);
     syncCartBadges(data.cart_item_count, data.cart_subtotal);
+    renderSidebarCart(data.sidebar_items, data.cart_subtotal);
   }
 }
+
+document.getElementById('dishCustomizationForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const formData = new FormData(form);
+  const resp = await fetch(form.action, {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    body: new URLSearchParams(formData)
+  });
+  const data = await resp.json();
+  closeModal('dishCustomizeModal');
+  if (!resp.ok || !data.success) {
+    if (window.showSavorlyToast) showSavorlyToast(data.error || 'Could not add item.', true, "{% url 'cart_view' %}");
+    else alert(data.error || 'Could not add item.');
+    return;
+  }
+  syncCartBadges(data.cart_item_count, data.cart_subtotal);
+  renderSidebarCart(data.sidebar_items, data.cart_subtotal);
+  if (window.showSavorlyToast) showSavorlyToast(data.message, false, "{% url 'cart_view' %}");
+});
 </script>
 {% endblock %}

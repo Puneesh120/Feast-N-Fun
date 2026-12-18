@@ -696,3 +696,17 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertRedirects(resp_comm, reverse('admin_portal_dashboard'))
         self.restaurant.refresh_from_db()
         self.assertEqual(self.restaurant.commission_percentage, Decimal('18.50'))
+
+        # 6. Discovery quick filters (fast, rating_min, nearest), offer badges & live search API
+        self.restaurant.estimated_delivery_max = 30
+        self.restaurant.save(update_fields=['estimated_delivery_max'])
+        resp_fast = self.client.get(reverse('restaurant_list') + '?fast=1&rating_min=4.5&sort=nearest')
+        self.assertEqual(resp_fast.status_code, 200)
+        self.assertContains(resp_fast, 'km')
+        self.assertContains(resp_fast, 'OFF')
+
+        resp_search = self.client.get(reverse('api_search') + '?q=Truffle')
+        self.assertEqual(resp_search.status_code, 200)
+        s_data = resp_search.json()
+        self.assertTrue(len(s_data['dishes']) > 0)
+        self.assertEqual(s_data['dishes'][0]['restaurant_slug'], self.restaurant.slug)

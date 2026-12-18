@@ -7,7 +7,7 @@
   <title>{% block title %}Feast N Fun — Good food. Beautifully delivered.{% endblock %}</title>
   <meta name="description" content="Feast N Fun is a premium food discovery and ordering platform connecting conscious eaters with artisanal kitchens and local dining gems.">
   
-  <link rel="stylesheet" href="{% static 'css/savorly.css' %}?v=7.0">
+  <link rel="stylesheet" href="{% static 'css/savorly.css' %}?v=8.2">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -40,9 +40,9 @@
       <!-- Main Navigation Links -->
       <nav class="nav-links" aria-label="Main Navigation">
         <a href="{% url 'restaurant_list' %}" class="nav-link {% if request.resolver_match.url_name == 'restaurant_list' and not selected_collection and not selected_dietary %}active{% endif %}">Bengaluru Kitchens</a>
-        <a href="{% url 'restaurant_list' %}?collection=legendary-bengaluru-biryanis" class="nav-link {% if selected_collection == 'legendary-bengaluru-biryanis' %}active{% endif %}">Biryanis &amp; Meals</a>
-        <a href="{% url 'restaurant_list' %}?dietary=VEG" class="nav-link {% if selected_dietary == 'VEG' %}active{% endif %}">Pure Veg Heritage</a>
-        <a href="{% url 'restaurant_list' %}?collection=ice-cream-sundaes-desserts" class="nav-link {% if selected_collection == 'ice-cream-sundaes-desserts' %}active{% endif %}">Desserts &amp; DBC</a>
+        <a href="{% url 'restaurant_list' %}?collection=legendary-bengaluru-biryanis" class="nav-link {% if selected_collection == 'legendary-bengaluru-biryanis' %}active{% endif %}">Biryanis</a>
+        <a href="{% url 'restaurant_list' %}?dietary=VEG" class="nav-link {% if selected_dietary == 'VEG' %}active{% endif %}">Pure Veg</a>
+        <a href="{% url 'restaurant_list' %}?collection=ice-cream-sundaes-desserts" class="nav-link {% if selected_collection == 'ice-cream-sundaes-desserts' %}active{% endif %}">Desserts</a>
       </nav>
 
       <!-- User & Cart Controls -->
@@ -71,7 +71,7 @@
             <a href="{% url 'admin_portal_dashboard' %}" class="btn btn-outline btn-sm">Ops Hub</a>
           {% endif %}
 
-          <div style="display: inline-flex; align-items: center; gap: 8px;">
+          <div style="display: inline-flex; align-items: center; gap: 0.38rem;">
             <a href="{% url 'customer_profile' %}" class="btn btn-outline btn-sm" title="Account Profile">
               <span>👤 {{ user.first_name|default:user.username }}</span>
             </a>
@@ -289,7 +289,7 @@
     </div>
   </div>
 
-  <script src="{% static 'js/savorly.js' %}?v=7.0"></script>
+  <script src="{% static 'js/savorly.js' %}?v=8.2"></script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

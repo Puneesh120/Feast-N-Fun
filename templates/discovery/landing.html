@@ -29,7 +29,7 @@
       </div>
 
       <!-- Live Search Bar -->
-      <form action="{% url 'restaurant_list' %}" method="GET" class="hero-search-bar" role="search">
+      <form action="{% url 'restaurant_list' %}" method="GET" class="hero-search-bar" role="search" style="position: relative;">
         <span style="font-size: 1.25rem; color: var(--text-secondary); margin-right: 8px;">🔍</span>
         <input 
           type="text" 
@@ -37,6 +37,8 @@
           placeholder="Search for Meghana Biryani, Vidyarthi Bhavan Dosa, Truffles Burgers..." 
           class="hero-search-input"
           aria-label="Search restaurants and dishes"
+          data-live-search
+          autocomplete="off"
           required
         >
         <button type="submit" class="btn btn-primary">
@@ -216,6 +218,11 @@
             {% else %}
               <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #FAF6EF 0%, #E9DECD 100%); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: var(--action-primary);">
                 🍽️
+              </div>
+            {% endif %}
+            {% if restaurant.offer_badge %}
+              <div class="restaurant-offer-ribbon">
+                🏷️ {{ restaurant.offer_badge }}
               </div>
             {% endif %}
             <div class="restaurant-badge-time">
