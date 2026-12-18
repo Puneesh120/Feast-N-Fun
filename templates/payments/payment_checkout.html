@@ -10,7 +10,9 @@
   <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: var(--space-xl);">
     <div>
       <span class="badge badge-primary" style="margin-bottom: 0.4rem;">SECURE ONLINE CHECKOUT</span>
-      <h1 style="font-size: 2.15rem; margin-bottom: 0.25rem;">Complete Your Payment</h1>
+      <h1 style="font-size: 2.15rem; margin-bottom: 0.25rem;">
+        {% if step == 'upi_scan' %}Scan &amp; Pay via UPI{% else %}Complete Your Payment{% endif %}
+      </h1>
       <p style="font-size: 0.95rem;">
         Order <strong>#{{ order.order_number }}</strong> &bull; {{ order.restaurant.name }}
       </p>
@@ -21,6 +23,10 @@
       {% if payment.status == 'FAILED' %}
         <span class="badge badge-nonveg" style="font-size: 0.85rem; padding: 0.35rem 0.85rem; margin-top: 4px;">
           ✕ Payment Failed
+        </span>
+      {% elif step == 'upi_scan' %}
+        <span class="badge badge-warning" style="font-size: 0.85rem; padding: 0.35rem 0.85rem; margin-top: 4px;">
+          ⏳ Waiting for UPI Scan &amp; Confirmation
         </span>
       {% else %}
         <span class="badge badge-warning" style="font-size: 0.85rem; padding: 0.35rem 0.85rem; margin-top: 4px;">
@@ -41,21 +47,102 @@
 
   <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--space-xl); align-items: start;">
 
-    <!-- Left Column: Payment Channels -->
+    <!-- Left Column -->
     <div class="card" style="background-color: var(--bg-card);">
-      <h3 style="font-size: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
-        Choose Online Payment Method
-      </h3>
+      {% if step == 'upi_scan' %}
+        <!-- ======================================================= -->
+        <!-- STEP 2B: LIVE UPI QR CODE SCAN & PAY VERIFICATION STEP  -->
+        <!-- ======================================================= -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.65rem;">
+          <div>
+            <h3 style="font-size: 1.2rem; margin: 0;">Scan QR Code to Pay ₹{{ order.final_total }}</h3>
+            <span style="font-size: 0.82rem; color: var(--text-secondary);">Payment remains <strong>Pending</strong> until you confirm after scanning</span>
+          </div>
+          <span class="badge badge-warning" id="upiCountdownBadge" style="font-size: 0.8rem;">⏱ 05:00</span>
+        </div>
 
-      <form action="{% url 'payment_checkout' order.id %}" method="POST" id="onlinePaymentForm">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="pay_online">
-        <input type="hidden" name="online_channel" id="onlineChannelInput" value="UPI">
+        <div style="background: linear-gradient(180deg, var(--bg-secondary) 0%, #FFFFFF 100%); border: 1.5px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem; text-align: center; margin-bottom: 1.25rem;">
+          <div style="display: inline-block; background: #FFFFFF; padding: 1rem; border-radius: var(--radius-md); border: 2px solid var(--text-primary); box-shadow: var(--shadow-md); width: 220px; height: 220px;">
+            {{ upi_qr_svg|safe }}
+          </div>
+
+          <div style="margin-top: 1rem;">
+            <div style="font-size: 1.15rem; font-weight: 800; color: var(--action-primary);">
+              Amount: ₹{{ order.final_total }}
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-primary); margin-top: 3px;">
+              Payee UPI ID: <strong>{{ upi_vpa }}</strong>
+            </div>
+            {% if customer_upi_id %}
+              <div style="font-size: 0.8rem; color: var(--status-info); margin-top: 3px;">
+                Collect request also sent to: <strong>{{ customer_upi_id }}</strong>
+              </div>
+            {% endif %}
+            <div style="display: flex; justify-content: center; gap: 6px; margin-top: 0.75rem; flex-wrap: wrap;">
+              <span class="badge" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary);">Google Pay</span>
+              <span class="badge" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary);">PhonePe</span>
+              <span class="badge" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary);">Paytm</span>
+              <span class="badge" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary);">BHIM UPI</span>
+            </div>
+          </div>
+        </div>
+
+        <ol style="font-size: 0.86rem; color: var(--text-secondary); padding-left: 1.25rem; margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 4px;">
+          <li>Open Google Pay, PhonePe, Paytm, or any UPI app on your phone.</li>
+          <li>Tap <strong>Scan any QR</strong> and scan the Feast N Fun code above for <strong>₹{{ order.final_total }}</strong>.</li>
+          <li>Once your UPI app shows payment complete, click <strong>I Have Scanned &amp; Paid</strong> below.</li>
+        </ol>
+
+        <form action="{% url 'payment_checkout' order.id %}" method="POST" style="margin-bottom: 1rem;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="confirm_upi_payment">
+          <input type="hidden" name="upi_id" value="{{ customer_upi_id }}">
+
+          <div class="form-group">
+            <label class="form-label" for="id_upi_utr">UPI Reference / UTR Number (Optional)</label>
+            <input type="text" name="upi_utr" id="id_upi_utr" placeholder="e.g. 435219804312 (12-digit UTR from your UPI app)" class="form-control">
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+            ✓ I Have Scanned &amp; Paid ₹{{ order.final_total }} — Confirm Payment
+          </button>
+        </form>
+
+        <div style="display: flex; flex-direction: column; gap: 0.65rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+          <a href="{% url 'payment_checkout' order.id %}" class="btn btn-outline btn-sm" style="width: 100%;">
+            &larr; Choose a Different Payment Method (Card / NetBanking)
+          </a>
+
+          <form action="{% url 'payment_checkout' order.id %}" method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="switch_to_cod">
+            <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%;">
+              💵 Switch to Cash on Delivery (Pay ₹{{ order.final_total }} at Doorstep)
+            </button>
+          </form>
+
+          <form action="{% url 'payment_checkout' order.id %}" method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="fail_payment">
+            <input type="hidden" name="failure_reason" value="UPI QR payment timed out or declined">
+            <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; color: var(--status-error); border-color: var(--border-color);">
+              Simulate UPI Payment Failed
+            </button>
+          </form>
+        </div>
+
+      {% else %}
+        <!-- ======================================================= -->
+        <!-- STEP 2A: SELECT ONLINE PAYMENT INSTRUMENT (UPI / CARD)  -->
+        <!-- ======================================================= -->
+        <h3 style="font-size: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          Choose Online Payment Method
+        </h3>
 
         <!-- Channel Selector Tabs -->
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; margin-bottom: 1.5rem;">
           <button type="button" id="tabBtnUPI" onclick="switchOnlineChannel('UPI')" class="btn btn-primary btn-sm" style="border-radius: var(--radius-sm); padding: 0.7rem 0.5rem;">
-            📱 UPI / QR
+            📱 UPI / QR Scan
           </button>
           <button type="button" id="tabBtnCARD" onclick="switchOnlineChannel('CARD')" class="btn btn-outline btn-sm" style="border-radius: var(--radius-sm); padding: 0.7rem 0.5rem;">
             💳 Card
@@ -65,30 +152,65 @@
           </button>
         </div>
 
-        <!-- 1. UPI Panel -->
+        <!-- 1. UPI Panel (Shows QR Scan & Pay directly + Open Live QR Scanner screen) -->
         <div id="panelUPI" style="display: block;">
-          <div style="margin-bottom: 1rem;">
-            <span style="display: block; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">
-              Quick Select UPI App
-            </span>
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <!-- Option A: Instant QR Scan & Pay -->
+          <div style="border: 1.5px solid var(--action-border); background: var(--action-light); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.25rem; display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap;">
+            <div style="background: #FFFFFF; padding: 0.55rem; border-radius: var(--radius-sm); border: 1.5px solid var(--text-primary); width: 132px; height: 132px; flex-shrink: 0;">
+              {{ upi_qr_svg|safe }}
+            </div>
+            <div style="flex: 1; min-width: 210px;">
+              <span class="badge badge-primary" style="font-size: 0.7rem; margin-bottom: 0.35rem;">SCAN &amp; PAY VIA QR</span>
+              <h4 style="font-size: 1.05rem; margin-bottom: 0.25rem;">Feast N Fun UPI QR</h4>
+              <p style="font-size: 0.82rem; margin-bottom: 0.75rem; color: var(--text-secondary);">
+                Scan with Google Pay, PhonePe, Paytm, or BHIM for <strong>₹{{ order.final_total }}</strong> ({{ upi_vpa }}).
+              </p>
+              <form action="{% url 'payment_checkout' order.id %}" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="start_upi_scan">
+                <input type="hidden" name="upi_mode" value="QR">
+                <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">
+                  Open Scan &amp; Pay Screen (₹{{ order.final_total }}) &rarr;
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="flex: 1; height: 1px; background: var(--border-color);"></div>
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Or Pay via UPI ID</span>
+            <div style="flex: 1; height: 1px; background: var(--border-color);"></div>
+          </div>
+
+          <!-- Option B: UPI ID Collect Request (Also goes to UPI verification screen) -->
+          <form action="{% url 'payment_checkout' order.id %}" method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="start_upi_scan">
+            <input type="hidden" name="upi_mode" value="VPA">
+
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
               <button type="button" onclick="setUpiPreset('feastuser@okicici')" class="filter-pill-btn" style="font-size: 0.8rem;">Google Pay</button>
               <button type="button" onclick="setUpiPreset('feastuser@ybl')" class="filter-pill-btn" style="font-size: 0.8rem;">PhonePe</button>
               <button type="button" onclick="setUpiPreset('feastuser@paytm')" class="filter-pill-btn" style="font-size: 0.8rem;">Paytm UPI</button>
             </div>
-          </div>
 
-          <div class="form-group">
-            <label class="form-label" for="id_upi_id">Enter UPI ID / VPA</label>
-            <input type="text" name="upi_id" id="id_upi_id" value="feastuser@okicici" placeholder="e.g. yourname@okaxis or mobile@ybl" class="form-control">
-            <span style="font-size: 0.78rem; color: var(--text-muted); display: block; margin-top: 4px;">
-              Simulated UPI verification — no real money will be debited.
-            </span>
-          </div>
+            <div class="form-group">
+              <label class="form-label" for="id_upi_id">Enter Your UPI ID / VPA</label>
+              <input type="text" name="upi_id" id="id_upi_id" placeholder="e.g. yourname@okaxis or mobile@ybl" class="form-control" required>
+            </div>
+
+            <button type="submit" class="btn btn-secondary" style="width: 100%;">
+              Send UPI Request &amp; Proceed to Verify &rarr;
+            </button>
+          </form>
         </div>
 
         <!-- 2. Card Panel -->
-        <div id="panelCARD" style="display: none;">
+        <form action="{% url 'payment_checkout' order.id %}" method="POST" id="panelCARD" style="display: none;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="pay_online">
+          <input type="hidden" name="online_channel" value="CARD">
+
           <div class="form-group">
             <label class="form-label" for="id_card_number">Card Number (Test Mode)</label>
             <input type="text" name="card_number" id="id_card_number" value="4242 4242 4242 4242" placeholder="4242 4242 4242 4242" maxlength="19" class="form-control">
@@ -106,10 +228,18 @@
           <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1rem;">
             🔒 Card details are never stored; only simulated token reference is recorded.
           </div>
-        </div>
+
+          <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+            Pay ₹{{ order.final_total }} via Card &rarr;
+          </button>
+        </form>
 
         <!-- 3. NetBanking Panel -->
-        <div id="panelNETBANKING" style="display: none;">
+        <form action="{% url 'payment_checkout' order.id %}" method="POST" id="panelNETBANKING" style="display: none;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="pay_online">
+          <input type="hidden" name="online_channel" value="NETBANKING">
+
           <div class="form-group">
             <label class="form-label" for="id_bank_name">Select Your Bank</label>
             <select name="bank_name" id="id_bank_name" class="form-select">
@@ -120,32 +250,32 @@
               <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
             </select>
           </div>
+
+          <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+            Pay ₹{{ order.final_total }} via NetBanking &rarr;
+          </button>
+        </form>
+
+        <!-- Alternative Actions: Switch to COD or Simulate Payment Failure -->
+        <div style="border-top: 1px solid var(--border-color); margin-top: 1.5rem; padding-top: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem;">
+          <form action="{% url 'payment_checkout' order.id %}" method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="switch_to_cod">
+            <button type="submit" class="btn btn-secondary" style="width: 100%;">
+              💵 Switch to Cash on Delivery (Pay ₹{{ order.final_total }} at Doorstep)
+            </button>
+          </form>
+
+          <form action="{% url 'payment_checkout' order.id %}" method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="fail_payment">
+            <input type="hidden" name="failure_reason" value="Bank declined transaction (simulated failure)">
+            <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; color: var(--status-error); border-color: var(--border-color);">
+              Simulate Failed Payment (Test Error Flow)
+            </button>
+          </form>
         </div>
-
-        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 0.5rem;">
-          Pay ₹{{ order.final_total }} Now &rarr;
-        </button>
-      </form>
-
-      <!-- Alternative Actions: Switch to COD or Simulate Payment Failure -->
-      <div style="border-top: 1px solid var(--border-color); margin-top: 1.5rem; padding-top: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem;">
-        <form action="{% url 'payment_checkout' order.id %}" method="POST">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="switch_to_cod">
-          <button type="submit" class="btn btn-secondary" style="width: 100%;">
-            💵 Switch to Cash on Delivery (Pay ₹{{ order.final_total }} at Doorstep)
-          </button>
-        </form>
-
-        <form action="{% url 'payment_checkout' order.id %}" method="POST">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="fail_payment">
-          <input type="hidden" name="failure_reason" value="Bank declined transaction (simulated failure)">
-          <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; color: var(--status-error); border-color: var(--border-color);">
-            Simulate Failed Payment (Test Error Flow)
-          </button>
-        </form>
-      </div>
+      {% endif %}
     </div>
 
     <!-- Right Column: Order & Payable Summary -->
@@ -206,8 +336,6 @@
 {% block extra_js %}
 <script>
 function switchOnlineChannel(channel) {
-  document.getElementById('onlineChannelInput').value = channel;
-
   ['UPI', 'CARD', 'NETBANKING'].forEach(c => {
     const panel = document.getElementById('panel' + c);
     const tab = document.getElementById('tabBtn' + c);
@@ -221,6 +349,22 @@ function switchOnlineChannel(channel) {
 function setUpiPreset(vpa) {
   const input = document.getElementById('id_upi_id');
   if (input) input.value = vpa;
+}
+
+// Countdown timer on Scan & Pay screen
+const countdownEl = document.getElementById('upiCountdownBadge');
+if (countdownEl) {
+  let remaining = 300;
+  setInterval(() => {
+    if (remaining > 0) {
+      remaining -= 1;
+      const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
+      const secs = String(remaining % 60).padStart(2, '0');
+      countdownEl.textContent = `⏱ ${mins}:${secs}`;
+    } else {
+      countdownEl.textContent = '⏱ Expired — Refresh QR';
+    }
+  }, 1000);
 }
 </script>
 {% endblock %}

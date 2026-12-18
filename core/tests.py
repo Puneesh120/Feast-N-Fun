@@ -285,7 +285,28 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertRedirects(resp_online, reverse('payment_checkout', kwargs={'order_id': order.id}))
         self.assertEqual(order.payment.status, Payment.Status.PENDING)
 
-        # 4. Simulate failed payment, then complete via UPI on payment page
+        # GET payment page shows scannable UPI QR SVG
+        resp_pay_page = self.client.get(reverse('payment_checkout', kwargs={'order_id': order.id}))
+        self.assertEqual(resp_pay_page.status_code, 200)
+        self.assertContains(resp_pay_page, 'aria-label="UPI Payment QR Code"')
+
+        # 4. Initiating UPI Scan & Pay shows QR screen and MUST keep payment PENDING (no premature settlement)
+        resp_upi_qr = self.client.post(reverse('payment_checkout', kwargs={'order_id': order.id}), {
+            'action': 'start_upi_scan',
+            'upi_mode': 'QR',
+        })
+        self.assertEqual(resp_upi_qr.status_code, 302)
+        self.assertIn('step=upi_scan', resp_upi_qr.url)
+        order.payment.refresh_from_db()
+        self.assertEqual(order.payment.status, Payment.Status.PENDING)
+        self.assertEqual(order.payment.payment_method, Payment.Method.UPI)
+
+        resp_qr_screen = self.client.get(resp_upi_qr.url)
+        self.assertEqual(resp_qr_screen.status_code, 200)
+        self.assertContains(resp_qr_screen, 'Scan QR Code to Pay')
+        self.assertContains(resp_qr_screen, 'aria-label="UPI Payment QR Code"')
+
+        # 5. Simulate failed payment, then confirm after scanning QR
         resp_fail = self.client.post(reverse('payment_checkout', kwargs={'order_id': order.id}), {
             'action': 'fail_payment',
         })
@@ -294,9 +315,9 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertEqual(order.payment.status, Payment.Status.FAILED)
 
         resp_pay = self.client.post(reverse('payment_checkout', kwargs={'order_id': order.id}), {
-            'action': 'pay_online',
-            'online_channel': 'UPI',
+            'action': 'confirm_upi_payment',
             'upi_id': 'alice@okicici',
+            'upi_utr': '435219804312',
         })
         self.assertRedirects(resp_pay, reverse('order_tracking', kwargs={'order_id': order.id}))
         order.payment.refresh_from_db()
