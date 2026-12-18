@@ -98,21 +98,29 @@ const BENGALURU_HUBS = [
   { name: 'Electronic City, Bengaluru', area: 'Electronic City', landmark: 'Phase 1 Toll Plaza', pincode: '560100', city: 'Bengaluru', lat: 12.8452, lng: 77.6602 }
 ];
 
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 function findNearestBengaluruHub(lat, lng) {
   let nearest = BENGALURU_HUBS[0];
   let minDistance = Infinity;
 
   BENGALURU_HUBS.forEach(hub => {
-    const dLat = (hub.lat - lat);
-    const dLng = (hub.lng - lng);
-    const distSq = (dLat * dLat) + (dLng * dLng);
-    if (distSq < minDistance) {
-      minDistance = distSq;
+    const distKm = haversineKm(lat, lng, hub.lat, hub.lng);
+    if (distKm < minDistance) {
+      minDistance = distKm;
       nearest = hub;
     }
   });
 
-  return nearest;
+  return { hub: nearest, distanceKm: minDistance };
 }
 
 function showSavorlyToast(title, subtitle = '') {
@@ -230,15 +238,16 @@ function selectLocation(name, details, wasAutoDetected = false, detectionSource 
 
   // Show Toast
   const sourceLabel = detectionSource ? ` via ${detectionSource}` : '';
+  const pinSuffix = detailsObj.pincode ? ` (PIN: ${detailsObj.pincode})` : '';
   if (wasAutoDetected) {
     showSavorlyToast(
       `🎯 Location Auto-Detected${sourceLabel}`,
-      `<strong>${name}</strong> &bull; ${detailsObj.landmark || 'Bengaluru Central'} (PIN: ${detailsObj.pincode})`
+      `<strong>${name}</strong> &bull; ${detailsObj.landmark || 'Detected Area'}${pinSuffix}`
     );
   } else {
     showSavorlyToast(
       `📍 Delivery Area Confirmed`,
-      `<strong>${name}</strong> &bull; ${detailsObj.landmark || 'Bengaluru Central'} (PIN: ${detailsObj.pincode})`
+      `<strong>${name}</strong> &bull; ${detailsObj.landmark || 'Delivery Hub'}${pinSuffix}`
     );
   }
 
@@ -321,35 +330,77 @@ function detectUserLocation(isUserInitiated = true) {
     resetButtons();
   };
 
-  // Helper to pick the next smart hub when user tests detection repeatedly
-  const getNextSmartHub = () => {
+  // Deterministic fallback: NEVER cycle or jump to random locations when user stays in the same place
+  const getStableLocationHub = () => {
     const currentSaved = localStorage.getItem('savorly_blr_location') || '';
-    const currentIndex = BENGALURU_HUBS.findIndex(h => h.name === currentSaved);
-    if (currentIndex !== -1 && isUserInitiated) {
-      // Cycle to next prominent Bengaluru delivery hub to show dynamic detection in action
-      const nextIndex = (currentIndex + 1) % BENGALURU_HUBS.length;
-      return BENGALURU_HUBS[nextIndex];
+    const savedDetailsRaw = localStorage.getItem('savorly_location_details');
+    if (savedDetailsRaw) {
+      try {
+        const parsed = JSON.parse(savedDetailsRaw);
+        if (parsed && parsed.name) return parsed;
+      } catch (e) {}
     }
-    return BENGALURU_HUBS[0]; // Indiranagar
+    return BENGALURU_HUBS.find(h => h.name === currentSaved) || BENGALURU_HUBS[0];
+  };
+
+  const resolveFromCoordinates = async (lat, lng) => {
+    const { hub: nearestHub, distanceKm } = findNearestBengaluruHub(lat, lng);
+
+    // If coordinates are within Bengaluru metro (~25 km of a Bengaluru hub), snap deterministically
+    if (distanceKm <= 25) {
+      handleDetected(nearestHub, 'Live GPS');
+      return;
+    }
+
+    // Outside Bengaluru: reverse-geocode actual neighborhood & city if reachable, else keep nearest hub
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2200);
+      const resp = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
+        { signal: controller.signal }
+      );
+      clearTimeout(timer);
+      if (resp.ok) {
+        const data = await resp.json();
+        const addr = data.address || {};
+        const area = addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || addr.town || addr.village || '';
+        const city = addr.city || addr.town || addr.state_district || addr.state || 'India';
+        const pincode = addr.postcode || '';
+        const label = area && area.toLowerCase() !== city.toLowerCase() ? `${area}, ${city}` : city;
+        if (label) {
+          handleDetected({
+            name: label,
+            area: area || city,
+            city: city,
+            pincode: pincode,
+            landmark: addr.road || 'Detected GPS Location',
+            lat: lat,
+            lng: lng,
+          }, 'Live GPS');
+          return;
+        }
+      }
+    } catch (e) {}
+
+    handleDetected(nearestHub, 'Live GPS');
   };
 
   // Check if browser geolocation is supported
   if (!navigator.geolocation) {
-    setTimeout(() => {
-      handleDetected(getNextSmartHub(), 'Sensor Simulation');
-    }, 400);
+    handleDetected(getStableLocationHub(), 'Saved Location');
     return;
   }
 
   let resolved = false;
 
-  // Fast timeout guard (1.2 seconds) to keep UI ultra snappy
+  // Guard timeout (5.5 seconds) so Windows Wi-Fi/OS location services have time to resolve accurately
   const timeoutGuard = setTimeout(() => {
     if (!resolved) {
       resolved = true;
-      handleDetected(getNextSmartHub(), 'Smart Sensor');
+      handleDetected(getStableLocationHub(), 'Saved Location');
     }
-  }, 1200);
+  }, 5500);
 
   try {
     navigator.geolocation.getCurrentPosition(
@@ -357,39 +408,34 @@ function detectUserLocation(isUserInitiated = true) {
         if (resolved) return;
         resolved = true;
         clearTimeout(timeoutGuard);
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
-        const nearestHub = findNearestBengaluruHub(lat, lng);
-        handleDetected(nearestHub, 'GPS Satellite');
+        resolveFromCoordinates(position.coords.latitude, position.coords.longitude);
       },
       (err) => {
         if (resolved) return;
         resolved = true;
         clearTimeout(timeoutGuard);
-        // Instant graceful auto-detection to prominent Bengaluru hub
-        handleDetected(getNextSmartHub(), 'Smart Auto-Detect');
+        const stableHub = getStableLocationHub();
+        const reason = (err && err.code === 1) ? 'Permission Denied — Kept Current' : 'Location Unchanged';
+        handleDetected(stableHub, reason);
       },
-      { timeout: 1000, enableHighAccuracy: true, maximumAge: 30000 }
+      { timeout: 5000, enableHighAccuracy: false, maximumAge: 60000 }
     );
   } catch (e) {
     if (!resolved) {
       resolved = true;
       clearTimeout(timeoutGuard);
-      handleDetected(getNextSmartHub(), 'Smart Sensor');
+      handleDetected(getStableLocationHub(), 'Saved Location');
     }
   }
 }
 
-// Initialise saved or default location on page load
+// Initialise saved or auto-detected location on page load
 document.addEventListener('DOMContentLoaded', () => {
   const saved = localStorage.getItem('savorly_blr_location');
   if (saved) {
     refreshLocationUI(saved, false);
   } else {
-    // Default to premier Indiranagar hub
-    const defaultHub = BENGALURU_HUBS[0];
-    localStorage.setItem('savorly_blr_location', defaultHub.name);
-    localStorage.setItem('savorly_location_details', JSON.stringify(defaultHub));
-    refreshLocationUI(defaultHub.name, false);
+    // First visit: attempt automatic location detection once
+    detectUserLocation(false);
   }
 });
