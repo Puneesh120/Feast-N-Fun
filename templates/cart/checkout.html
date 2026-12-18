@@ -162,7 +162,7 @@
               </div>
               <p style="font-size: 0.84rem; margin: 0; color: var(--text-secondary);">
                 {% if cod_eligible %}
-                  Pay in cash or scan courier UPI QR code directly when your order is delivered.
+                  Pay cash directly to the delivery captain upon arrival.
                 {% else %}
                   Cash on Delivery is available up to ₹{{ cod_max_limit|floatformat:0 }}. Please use Online Payment.
                 {% endif %}
@@ -374,7 +374,7 @@ function selectPaymentChoice(method) {
     }
     if (sumStatus) {
       sumStatus.style.color = 'var(--status-success)';
-      sumStatus.textContent = '✓ Cash on Delivery selected (pay ₹{{ totals.final_total }} at door)';
+      sumStatus.textContent = '✓ Cash on Delivery selected (pay cash ₹{{ totals.final_total }} at door)';
     }
     if (submitBtn) {
       submitBtn.innerHTML = 'Place COD Order (Pay ₹{{ totals.final_total }} on Delivery) &rarr;';

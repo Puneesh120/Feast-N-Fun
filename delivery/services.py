@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.db import transaction
 from django.core.exceptions import ValidationError
 from delivery.models import DeliveryAssignment, DeliveryLocationUpdate
@@ -29,6 +30,15 @@ class DeliveryService:
             raise ValidationError("This delivery assignment has already been claimed by another courier.")
 
         assignment.accept_by_partner(partner_user)
+        # Record initial GPS waypoint (Captain heading toward restaurant)
+        rest = assignment.order.restaurant
+        r_lat = rest.latitude or Decimal('12.971600')
+        r_lng = rest.longitude or Decimal('77.594600')
+        DeliveryLocationUpdate.objects.create(
+            assignment=assignment,
+            latitude=r_lat - Decimal('0.008500'),
+            longitude=r_lng - Decimal('0.007200'),
+        )
 
         # Notify customer
         Notification.objects.create(
@@ -48,6 +58,12 @@ class DeliveryService:
         if assignment.partner != partner_user and not partner_user.is_admin_role():
             raise ValidationError("You are not authorized for this assignment.")
         assignment.confirm_pickup()
+        rest = assignment.order.restaurant
+        DeliveryLocationUpdate.objects.create(
+            assignment=assignment,
+            latitude=rest.latitude or Decimal('12.971600'),
+            longitude=rest.longitude or Decimal('77.594600'),
+        )
         return assignment
 
     @classmethod
@@ -56,6 +72,12 @@ class DeliveryService:
         if assignment.partner != partner_user and not partner_user.is_admin_role():
             raise ValidationError("You are not authorized for this assignment.")
         assignment.confirm_delivered(notes=notes)
+        order = assignment.order
+        DeliveryLocationUpdate.objects.create(
+            assignment=assignment,
+            latitude=order.delivery_latitude or Decimal('12.978400'),
+            longitude=order.delivery_longitude or Decimal('77.640800'),
+        )
         return assignment
 
     @classmethod

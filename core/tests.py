@@ -306,8 +306,10 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertEqual(resp_qr_screen.status_code, 200)
         self.assertContains(resp_qr_screen, 'Scan QR with Google Pay')
         self.assertContains(resp_qr_screen, 'aria-label="UPI Payment QR Code"')
+        self.assertNotContains(resp_qr_screen, 'I Have Scanned')
+        self.assertContains(resp_qr_screen, 'Waiting for UPI scan...')
 
-        # 5. Simulate failure preserves cart; then confirm UPI QR creates order with COMPLETED payment
+        # 5. Simulate failure preserves cart; then auto-verify UPI QR settles order automatically
         resp_fail = self.client.post(reverse('checkout_payment'), {
             'action': 'simulate_failure',
         })
@@ -315,16 +317,16 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertEqual(Order.objects.count(), 0)
         self.assertTrue(cart.items.exists())
 
-        resp_confirm = self.client.post(reverse('checkout_payment'), {
-            'action': 'confirm_upi_qr',
-            'upi_utr': '435219804312',
-        })
+        resp_auto = self.client.post(reverse('checkout_payment_auto_verify'))
+        self.assertEqual(resp_auto.status_code, 200)
+        auto_json = resp_auto.json()
+        self.assertTrue(auto_json['success'])
+        self.assertEqual(auto_json['status'], Payment.Status.COMPLETED)
         self.assertEqual(Order.objects.count(), 1)
         order = Order.objects.first()
-        self.assertRedirects(resp_confirm, reverse('order_tracking', kwargs={'order_id': order.id}))
+        self.assertEqual(auto_json['redirect_url'], reverse('order_tracking', kwargs={'order_id': order.id}))
         self.assertEqual(order.payment.status, Payment.Status.COMPLETED)
         self.assertEqual(order.payment.payment_method, Payment.Method.UPI)
-        self.assertIn('435219804312', order.payment.instrument_detail)
         self.assertFalse(cart.items.exists())
 
         # 6. Cancelling a settled online order triggers automatic refund
@@ -334,12 +336,12 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertEqual(order.payment.refunds.count(), 1)
 
     def test_checkout_cod_and_order_payment_switch_to_cod(self):
-        """Test Cash on Delivery checkout, Card 3DS OTP checkout, and switching a pending order to COD"""
+        """Test Cash on Delivery (no QR), Card 3DS OTP, and switching a pending order to COD"""
         self.client.force_login(self.customer)
         cart = CartService.get_or_create_cart(user=self.customer)
         CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=1)
 
-        # 1. Checkout directly with COD
+        # 1. Checkout directly with COD — must NOT show QR code or QR copy
         resp_cod = self.client.post(reverse('checkout'), {
             'address_id': self.address.id,
             'payment_method': Payment.Method.COD,
@@ -348,6 +350,9 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertRedirects(resp_cod, reverse('order_tracking', kwargs={'order_id': order_cod.id}))
         self.assertEqual(order_cod.payment.payment_method, Payment.Method.COD)
         self.assertEqual(order_cod.payment.status, Payment.Status.PENDING)
+        resp_track_cod = self.client.get(reverse('order_tracking', kwargs={'order_id': order_cod.id}))
+        self.assertNotContains(resp_track_cod, 'aria-label="UPI Payment QR Code"')
+        self.assertNotContains(resp_track_cod, 'UPI QR')
 
         # 2. Card 3DS OTP flow via /checkout/payment/
         cart.refresh_from_db()
@@ -393,3 +398,49 @@ class SavorlyCorePlatformTests(TestCase):
         order_pending.payment.refresh_from_db()
         self.assertEqual(order_pending.payment.payment_method, Payment.Method.COD)
         self.assertEqual(order_pending.payment.status, Payment.Status.PENDING)
+
+    def test_live_bike_navigation_tracking_phases(self):
+        """Verify order tracking map & api_order_status show captain riding towards restaurant then towards customer"""
+        self.client.force_login(self.customer)
+        cart = CartService.get_or_create_cart(user=self.customer)
+        CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=1)
+        order = OrderService.create_order_from_cart(
+            cart=cart,
+            customer=self.customer,
+            address_obj=self.address,
+            payment_method=Payment.Method.COD,
+        )
+
+        # Phase 1: Before captain claims order -> SEARCHING_CAPTAIN
+        resp1 = self.client.get(reverse('api_order_status', kwargs={'order_id': order.id}))
+        self.assertEqual(resp1.status_code, 200)
+        self.assertEqual(resp1.json()['nav_phase'], 'SEARCHING_CAPTAIN')
+
+        # Phase 2: Captain claims order -> CAPTAIN_TO_RESTAURANT ("riding towards")
+        assignment = DeliveryService.claim_assignment(order.delivery_assignment.id, self.courier)
+        resp2 = self.client.get(reverse('api_order_status', kwargs={'order_id': order.id}))
+        data2 = resp2.json()
+        self.assertEqual(data2['nav_phase'], 'CAPTAIN_TO_RESTAURANT')
+        self.assertTrue(data2['has_partner'])
+        self.assertIn('riding towards', data2['nav_headline'])
+
+        track_page = self.client.get(reverse('order_tracking', kwargs={'order_id': order.id}))
+        self.assertContains(track_page, 'Live Delivery Captain Navigation Map')
+        self.assertContains(track_page, 'Riding to Restaurant')
+
+        # Phase 3: Captain picks up food -> CAPTAIN_TO_CUSTOMER ("riding towards you!")
+        OrderService.transition_order_status(order, Order.Status.CONFIRMED, self.chef)
+        OrderService.transition_order_status(order, Order.Status.PREPARING, self.chef)
+        OrderService.transition_order_status(order, Order.Status.READY_FOR_PICKUP, self.chef)
+        DeliveryService.confirm_pickup(assignment, self.courier)
+        resp3 = self.client.get(reverse('api_order_status', kwargs={'order_id': order.id}))
+        data3 = resp3.json()
+        self.assertEqual(data3['nav_phase'], 'CAPTAIN_TO_CUSTOMER')
+        self.assertIn('riding towards you', data3['nav_headline'])
+
+        # Phase 4: Delivered -> DELIVERED & COD automatically settled
+        DeliveryService.confirm_delivery(assignment, self.courier)
+        resp4 = self.client.get(reverse('api_order_status', kwargs={'order_id': order.id}))
+        self.assertEqual(resp4.json()['nav_phase'], 'DELIVERED')
+        order.payment.refresh_from_db()
+        self.assertEqual(order.payment.status, Payment.Status.COMPLETED)

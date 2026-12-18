@@ -3,12 +3,133 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from orders.models import Order
 from orders.services import OrderService
 from reviews.models import Review
 from cart.services import CartService
 from cart.views import get_current_cart
+
+
+def _build_live_navigation_state(order):
+    """
+    Computes live delivery captain bike navigation phase, ETA, distance, and route progress
+    for the Swiggy/Zomato style tracking map.
+    """
+    assignment = getattr(order, 'delivery_assignment', None)
+    partner = assignment.partner if assignment else None
+    partner_name = ""
+    partner_vehicle = "Scooter"
+    partner_rating = "4.9"
+    if partner:
+        partner_name = partner.get_full_name() or partner.username
+        profile = getattr(partner, 'delivery_profile', None)
+        if profile:
+            partner_vehicle = profile.get_vehicle_type_display()
+            partner_rating = str(profile.rating)
+
+    now = timezone.now()
+
+    if order.status in (Order.Status.CANCELLED, Order.Status.REJECTED):
+        return {
+            'nav_phase': 'TERMINATED',
+            'nav_headline': f"Order {order.get_status_display()}",
+            'nav_instruction': order.cancellation_reason or order.rejection_reason or "Delivery cancelled",
+            'eta_minutes': 0,
+            'distance_km': 0.0,
+            'route_progress': 0.0,
+            'has_partner': bool(partner),
+            'partner_name': partner_name,
+            'partner_vehicle': partner_vehicle,
+            'partner_rating': partner_rating,
+            'assignment_status': assignment.status if assignment else 'NONE',
+        }
+
+    if order.status == Order.Status.DELIVERED:
+        return {
+            'nav_phase': 'DELIVERED',
+            'nav_headline': f"Delivered to {order.recipient_name}",
+            'nav_instruction': f"Captain {partner_name or 'Feast N Fun'} has arrived at {order.delivery_street}",
+            'eta_minutes': 0,
+            'distance_km': 0.0,
+            'route_progress': 1.0,
+            'has_partner': bool(partner),
+            'partner_name': partner_name,
+            'partner_vehicle': partner_vehicle,
+            'partner_rating': partner_rating,
+            'assignment_status': assignment.status if assignment else 'DELIVERED',
+        }
+
+    if order.status in (Order.Status.PICKED_UP, Order.Status.OUT_FOR_DELIVERY):
+        elapsed = (now - assignment.picked_up_at).total_seconds() if (assignment and assignment.picked_up_at) else 15
+        # Smooth progress along restaurant -> customer leg (loops slowly at end until marked delivered)
+        progress = min(0.92, max(0.12, 0.12 + (elapsed / 180.0) * 0.80))
+        distance_km = round(max(0.2, 3.2 * (1.0 - progress)), 1)
+        eta_min = max(1, int(round(12 * (1.0 - progress))))
+        return {
+            'nav_phase': 'CAPTAIN_TO_CUSTOMER',
+            'nav_headline': f"Captain {partner_name or 'Courier'} is riding towards you!",
+            'nav_instruction': f"Picked up from {order.restaurant.name} → Approaching {order.delivery_street}",
+            'eta_minutes': eta_min,
+            'distance_km': distance_km,
+            'route_progress': round(progress, 3),
+            'has_partner': bool(partner),
+            'partner_name': partner_name,
+            'partner_vehicle': partner_vehicle,
+            'partner_rating': partner_rating,
+            'assignment_status': assignment.status if assignment else 'EN_ROUTE',
+        }
+
+    if partner and assignment and assignment.status in ('ACCEPTED', 'ARRIVED_AT_KITCHEN'):
+        if assignment.status == 'ARRIVED_AT_KITCHEN':
+            progress = 0.96
+            distance_km = 0.1
+            eta_min = 1
+        else:
+            elapsed = (now - assignment.claimed_at).total_seconds() if assignment.claimed_at else 10
+            progress = min(0.92, max(0.15, 0.15 + (elapsed / 120.0) * 0.77))
+            distance_km = round(max(0.1, 1.6 * (1.0 - progress)), 1)
+            eta_min = max(1, int(round(5 * (1.0 - progress))))
+
+        return {
+            'nav_phase': 'CAPTAIN_TO_RESTAURANT',
+            'nav_headline': f"Captain {partner_name} is riding towards {order.restaurant.name}",
+            'nav_instruction': f"Heading to kitchen at {order.restaurant.street_address} to collect your order",
+            'eta_minutes': eta_min,
+            'distance_km': distance_km,
+            'route_progress': round(progress, 3),
+            'has_partner': True,
+            'partner_name': partner_name,
+            'partner_vehicle': partner_vehicle,
+            'partner_rating': partner_rating,
+            'assignment_status': assignment.status,
+        }
+
+    # Unassigned / Kitchen Preparing / Searching for Captain
+    if order.status == Order.Status.PLACED:
+        headline = f"Waiting for {order.restaurant.name} to confirm"
+        instr = "Order received • Alerting nearby delivery captains"
+    elif order.status == Order.Status.READY_FOR_PICKUP:
+        headline = "Food is packed & ready! Assigning nearest Captain..."
+        instr = f"Waiting for captain pickup at {order.restaurant.street_address}"
+    else:
+        headline = f"Chef is preparing your meal at {order.restaurant.name}"
+        instr = "Matching a nearby Feast N Fun captain to ride to the restaurant"
+
+    return {
+        'nav_phase': 'SEARCHING_CAPTAIN',
+        'nav_headline': headline,
+        'nav_instruction': instr,
+        'eta_minutes': order.prep_time_minutes or 25,
+        'distance_km': 3.2,
+        'route_progress': 0.0,
+        'has_partner': False,
+        'partner_name': '',
+        'partner_vehicle': '',
+        'partner_rating': '',
+        'assignment_status': assignment.status if assignment else 'UNASSIGNED',
+    }
 
 
 @login_required
@@ -55,12 +176,15 @@ def order_tracking_view(request, order_id):
     }
     current_weight = status_weights.get(order.status, 1)
 
+    nav_state = _build_live_navigation_state(order)
+
     context = {
         'order': order,
         'existing_review': existing_review,
         'stages': stages,
         'current_weight': current_weight,
         'can_cancel': order.can_be_cancelled and is_customer,
+        'nav_state': nav_state,
     }
     return render(request, 'orders/order_tracking.html', context)
 
@@ -130,13 +254,21 @@ def reorder_view(request, order_id):
 
 def api_order_status(request, order_id):
     """
-    Real-time polling endpoint for live order progression.
+    Real-time polling endpoint for live order progression & captain navigation telemetry.
     """
-    order = get_object_or_404(Order, id=order_id)
+    order = get_object_or_404(
+        Order.objects.select_related('restaurant', 'payment', 'delivery_assignment__partner'),
+        id=order_id
+    )
+    nav_state = _build_live_navigation_state(order)
+    payment = getattr(order, 'payment', None)
     return JsonResponse({
         'order_number': order.order_number,
         'status': order.status,
         'status_display': order.get_status_display(),
         'is_active': order.is_active,
         'estimated_delivery': order.estimated_delivery_time.isoformat() if order.estimated_delivery_time else None,
+        'payment_status': payment.status if payment else 'PENDING',
+        'payment_method': payment.payment_method if payment else 'COD',
+        **nav_state,
     })

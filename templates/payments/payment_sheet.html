@@ -63,17 +63,15 @@
             </div>
           </div>
 
-          <form action="{% url 'checkout_payment' %}" method="POST" style="margin-bottom: 1rem;">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="confirm_upi_qr">
-            <div class="form-group">
-              <label class="form-label" for="id_upi_utr">12-Digit UPI Reference / UTR (Optional)</label>
-              <input type="text" name="upi_utr" id="id_upi_utr" placeholder="e.g. 435219804312" class="form-control">
+          <div style="background: var(--bg-secondary); border: 1.5px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="gps-spinner" id="upiAutoSpinner" style="font-size: 1.25rem; color: var(--action-primary);">↻</span>
+              <div>
+                <strong id="upiAutoStatusTitle" style="font-size: 0.95rem; color: var(--text-primary); display: block;">Waiting for UPI scan...</strong>
+                <span id="upiAutoStatusSub" style="font-size: 0.82rem; color: var(--text-secondary);">Scan the QR code in Google Pay, PhonePe, Paytm, or BHIM. Status will update automatically once paid.</span>
+              </div>
             </div>
-            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
-              ✓ I Have Scanned &amp; Paid ₹{{ totals.final_total }} — Place Order
-            </button>
-          </form>
+          </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
             <a href="{% url 'checkout_payment' %}" class="btn btn-outline btn-sm">&larr; All Payment Options</a>
@@ -102,17 +100,19 @@
               Collect request of ₹{{ totals.final_total }} sent to <span style="color: var(--action-primary);">{{ draft.upi_id }}</span>
             </div>
             <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;">
-              Open your UPI app (GPay / PhonePe / Paytm), enter your UPI PIN, and tap Confirm below once approved.
+              Approve the request in your UPI app (GPay / PhonePe / Paytm). Payment status updates automatically once authorized.
             </p>
           </div>
 
-          <form action="{% url 'checkout_payment' %}" method="POST" style="margin-bottom: 1rem;">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="confirm_upi_collect">
-            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
-              ✓ Approved in UPI App — Complete Payment (₹{{ totals.final_total }})
-            </button>
-          </form>
+          <div style="background: var(--bg-secondary); border: 1.5px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="gps-spinner" id="upiAutoSpinner" style="font-size: 1.25rem; color: var(--action-primary);">↻</span>
+              <div>
+                <strong id="upiAutoStatusTitle" style="font-size: 0.95rem; color: var(--text-primary); display: block;">Waiting for UPI app authorization...</strong>
+                <span id="upiAutoStatusSub" style="font-size: 0.82rem; color: var(--text-secondary);">Checking bank confirmation automatically.</span>
+              </div>
+            </div>
+          </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
             <a href="{% url 'checkout_payment' %}" class="btn btn-outline btn-sm">&larr; All Payment Options</a>
@@ -455,7 +455,7 @@
                   <strong style="font-size: 1.05rem; color: var(--text-primary);">Cash / Pay on Delivery</strong>
                   <span style="display: block; font-size: 0.8rem; color: var(--text-secondary);">
                     {% if cod_eligible %}
-                      Pay cash or scan courier UPI QR when food arrives
+                      Pay cash directly to the delivery captain when food arrives
                     {% else %}
                       Not available for orders above ₹{{ cod_max_limit|floatformat:0 }}
                     {% endif %}
@@ -579,5 +579,52 @@ if (countdownEl) {
     }
   }, 1000);
 }
+
+// Auto-verify UPI QR / UPI Collect payment status without manual "I have paid" button
+{% if step == 'upi_qr' or step == 'upi_collect' %}
+(function autoVerifyUpiPayment() {
+  const titleEl = document.getElementById('upiAutoStatusTitle');
+  const subEl = document.getElementById('upiAutoStatusSub');
+  const spinnerEl = document.getElementById('upiAutoSpinner');
+  let cancelled = false;
+
+  // Cancel auto-verify if user submits Simulate Failure or navigates away
+  document.querySelectorAll('form').forEach(f => {
+    f.addEventListener('submit', () => { cancelled = true; });
+  });
+
+  setTimeout(() => {
+    if (cancelled) return;
+    if (titleEl) titleEl.textContent = '🔄 UPI payment detected — Verifying with bank...';
+    if (subEl) subEl.textContent = 'Updating your order payment status automatically...';
+  }, 1500);
+
+  setTimeout(() => {
+    if (cancelled) return;
+    fetch("{% url 'checkout_payment_auto_verify' %}", {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': '{{ csrf_token }}',
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (cancelled) return;
+      if (data.success && data.redirect_url) {
+        if (spinnerEl) {
+          spinnerEl.classList.remove('gps-spinner');
+          spinnerEl.textContent = '✓';
+          spinnerEl.style.color = 'var(--status-success)';
+        }
+        if (titleEl) titleEl.textContent = 'Payment Settled! Placing your order...';
+        if (subEl) subEl.textContent = 'Redirecting to live delivery tracking...';
+        setTimeout(() => { window.location.href = data.redirect_url; }, 650);
+      }
+    })
+    .catch(() => {});
+  }, 3200);
+})();
+{% endif %}
 </script>
 {% endblock %}

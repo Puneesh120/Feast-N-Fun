@@ -3,6 +3,7 @@ from decimal import Decimal
 from urllib.parse import quote
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
+from django.http import JsonResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -60,7 +61,7 @@ def _finalize_cart_order(request, cart, address_obj, customer_notes, payment_met
         customer_notes=customer_notes,
     )
     if payment_method == Payment.Method.COD:
-        order.payment.instrument_detail = instrument_detail or "Cash or Courier UPI QR at Doorstep"
+        order.payment.instrument_detail = instrument_detail or "Pay Cash to Delivery Captain at Doorstep"
         order.payment.save(update_fields=['instrument_detail', 'updated_at'])
     else:
         PaymentService.process_mock_payment_success(
@@ -298,7 +299,7 @@ def checkout_payment_sheet_view(request):
                     order = _finalize_cart_order(
                         request, cart, address_obj, customer_notes,
                         Payment.Method.COD, "COD",
-                        instrument_detail="Cash or Courier UPI QR at Doorstep",
+                        instrument_detail="Pay Cash to Delivery Captain at Doorstep",
                     )
                     messages.success(request, f"Order {order.order_number} confirmed with Cash on Delivery! Pay ₹{order.final_total} at delivery.")
                     return redirect('order_tracking', order_id=order.id)
@@ -363,7 +364,7 @@ def payment_checkout_view(request, order_id):
             else:
                 try:
                     PaymentService.switch_to_cod(payment)
-                    payment.instrument_detail = "Cash or Courier UPI QR at Doorstep"
+                    payment.instrument_detail = "Pay Cash to Delivery Captain at Doorstep"
                     payment.save(update_fields=['instrument_detail', 'updated_at'])
                     messages.success(
                         request,
@@ -503,4 +504,111 @@ def payment_checkout_view(request, order_id):
         'upi_mode': upi_mode,
         'customer_upi_id': customer_upi_id,
         **qr_ctx,
+    })
+
+
+@login_required
+def checkout_payment_auto_verify_view(request):
+    """
+    Automatic gateway callback / polling endpoint for UPI QR & UPI Collect on /checkout/payment/.
+    Automatically settles the payment to COMPLETED, creates the order, and returns the tracking URL.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+
+    cart = get_current_cart(request)
+    pending_checkout = request.session.get('pending_checkout')
+    draft = request.session.get('pending_payment_draft') or {}
+
+    if not cart or not cart.items.exists() or not pending_checkout:
+        return JsonResponse({'success': False, 'error': 'No active checkout session'}, status=400)
+
+    address_obj = SavedAddress.objects.filter(
+        id=pending_checkout.get('address_id'),
+        user=request.user
+    ).first()
+    if not address_obj:
+        return JsonResponse({'success': False, 'error': 'Invalid delivery address'}, status=400)
+
+    mode = draft.get('mode', 'upi_qr')
+    auto_utr = f"4352{uuid.uuid4().hex[:8].upper()}"
+
+    if mode == 'upi_collect':
+        upi_id = draft.get('upi_id', 'verified@upi')
+        instrument = f"UPI • {upi_id} (Auto-Verified)"
+        channel = f"UPI_COLLECT:{upi_id}"
+    else:
+        upi_app = draft.get('upi_app', 'UPI QR')
+        instrument = f"UPI QR ({upi_app}) • UTR {auto_utr}"
+        channel = f"UPI_QR:{upi_app}"
+
+    try:
+        order = _finalize_cart_order(
+            request,
+            cart,
+            address_obj,
+            pending_checkout.get('customer_notes', ''),
+            Payment.Method.UPI,
+            channel,
+            last4=auto_utr[-4:],
+            instrument_detail=instrument,
+        )
+        return JsonResponse({
+            'success': True,
+            'status': order.payment.status,
+            'order_number': order.order_number,
+            'redirect_url': reverse('order_tracking', kwargs={'order_id': order.id}),
+        })
+    except ValidationError as err:
+        return JsonResponse({'success': False, 'error': str(err)}, status=400)
+
+
+@login_required
+def order_payment_auto_verify_view(request, order_id):
+    """
+    Automatic gateway callback / polling endpoint for existing unpaid orders (/orders/<id>/pay/).
+    Automatically changes payment status to COMPLETED and returns tracking redirect URL.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+
+    order = get_object_or_404(Order.objects.select_related('payment'), id=order_id)
+    if order.customer != request.user and not request.user.is_admin_role():
+        return JsonResponse({'success': False, 'error': 'Unauthorized'}, status=403)
+
+    payment = getattr(order, 'payment', None) or PaymentService.initiate_mock_payment(order)
+    if payment.status == Payment.Status.COMPLETED:
+        return JsonResponse({
+            'success': True,
+            'status': payment.status,
+            'redirect_url': reverse('order_tracking', kwargs={'order_id': order.id}),
+        })
+
+    auto_utr = f"4352{uuid.uuid4().hex[:8].upper()}"
+    upi_id = request.POST.get('upi_id', '').strip()
+    instrument = f"UPI • {upi_id} (Auto-Verified)" if upi_id else f"UPI QR • UTR {auto_utr}"
+
+    payment.payment_method = Payment.Method.UPI
+    payment.save(update_fields=['payment_method', 'updated_at'])
+
+    PaymentService.process_mock_payment_success(
+        payment,
+        mock_card_last4=auto_utr[-4:],
+        channel="UPI_AUTO_VERIFIED",
+        instrument_detail=instrument,
+    )
+
+    Notification.objects.create(
+        recipient=order.customer,
+        title="UPI Payment Settled",
+        message=f"UPI payment of ₹{order.final_total} verified for Order {order.order_number}.",
+        notification_type=Notification.NotificationType.ORDER_UPDATE,
+        related_order=order,
+        link_url=f"/orders/{order.id}/track/",
+    )
+
+    return JsonResponse({
+        'success': True,
+        'status': payment.status,
+        'redirect_url': reverse('order_tracking', kwargs={'order_id': order.id}),
     })

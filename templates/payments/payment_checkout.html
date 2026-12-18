@@ -87,26 +87,15 @@
           </div>
         </div>
 
-        <ol style="font-size: 0.86rem; color: var(--text-secondary); padding-left: 1.25rem; margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 4px;">
-          <li>Open Google Pay, PhonePe, Paytm, or any UPI app on your phone.</li>
-          <li>Tap <strong>Scan any QR</strong> and scan the Feast N Fun code above for <strong>₹{{ order.final_total }}</strong>.</li>
-          <li>Once your UPI app shows payment complete, click <strong>I Have Scanned &amp; Paid</strong> below.</li>
-        </ol>
-
-        <form action="{% url 'payment_checkout' order.id %}" method="POST" style="margin-bottom: 1rem;">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="confirm_upi_payment">
-          <input type="hidden" name="upi_id" value="{{ customer_upi_id }}">
-
-          <div class="form-group">
-            <label class="form-label" for="id_upi_utr">UPI Reference / UTR Number (Optional)</label>
-            <input type="text" name="upi_utr" id="id_upi_utr" placeholder="e.g. 435219804312 (12-digit UTR from your UPI app)" class="form-control">
+        <div style="background: var(--bg-secondary); border: 1.5px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="gps-spinner" id="upiOrderAutoSpinner" style="font-size: 1.25rem; color: var(--action-primary);">↻</span>
+            <div>
+              <strong id="upiOrderAutoTitle" style="font-size: 0.95rem; color: var(--text-primary); display: block;">Waiting for UPI scan...</strong>
+              <span id="upiOrderAutoSub" style="font-size: 0.82rem; color: var(--text-secondary);">Scan the QR code with Google Pay, PhonePe, Paytm, or BHIM. Payment status updates automatically once received.</span>
+            </div>
           </div>
-
-          <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
-            ✓ I Have Scanned &amp; Paid ₹{{ order.final_total }} — Confirm Payment
-          </button>
-        </form>
+        </div>
 
         <div style="display: flex; flex-direction: column; gap: 0.65rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
           <a href="{% url 'payment_checkout' order.id %}" class="btn btn-outline btn-sm" style="width: 100%;">
@@ -366,5 +355,52 @@ if (countdownEl) {
     }
   }, 1000);
 }
+{% if step == 'upi_scan' %}
+(function autoVerifyOrderUpi() {
+  const titleEl = document.getElementById('upiOrderAutoTitle');
+  const subEl = document.getElementById('upiOrderAutoSub');
+  const spinnerEl = document.getElementById('upiOrderAutoSpinner');
+  let cancelled = false;
+
+  document.querySelectorAll('form').forEach(f => {
+    f.addEventListener('submit', () => { cancelled = true; });
+  });
+
+  setTimeout(() => {
+    if (cancelled) return;
+    if (titleEl) titleEl.textContent = '🔄 UPI transaction detected — Confirming with bank...';
+    if (subEl) subEl.textContent = 'Automatically updating order payment status...';
+  }, 1500);
+
+  setTimeout(() => {
+    if (cancelled) return;
+    const body = new URLSearchParams();
+    body.append('upi_id', '{{ customer_upi_id|escapejs }}');
+    fetch("{% url 'order_payment_auto_verify' order.id %}", {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': '{{ csrf_token }}',
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: body.toString()
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (cancelled) return;
+      if (data.success && data.redirect_url) {
+        if (spinnerEl) {
+          spinnerEl.classList.remove('gps-spinner');
+          spinnerEl.textContent = '✓';
+          spinnerEl.style.color = 'var(--status-success)';
+        }
+        if (titleEl) titleEl.textContent = 'Payment Settled! Updating order...';
+        if (subEl) subEl.textContent = 'Redirecting to live tracking...';
+        setTimeout(() => { window.location.href = data.redirect_url; }, 650);
+      }
+    })
+    .catch(() => {});
+  }, 3200);
+})();
+{% endif %}
 </script>
 {% endblock %}

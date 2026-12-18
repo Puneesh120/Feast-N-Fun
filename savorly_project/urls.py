@@ -37,9 +37,11 @@ urlpatterns = [
     path('cart/clear/', cart_views.clear_cart_view, name='clear_cart'),
     path('checkout/', cart_views.checkout_view, name='checkout'),
     path('checkout/payment/', payment_views.checkout_payment_sheet_view, name='checkout_payment'),
+    path('checkout/payment/auto-verify/', payment_views.checkout_payment_auto_verify_view, name='checkout_payment_auto_verify'),
 
     # 3. Orders & Real-time Tracking
     path('orders/<int:order_id>/pay/', payment_views.payment_checkout_view, name='payment_checkout'),
+    path('orders/<int:order_id>/pay/auto-verify/', payment_views.order_payment_auto_verify_view, name='order_payment_auto_verify'),
     path('orders/<int:order_id>/track/', order_views.order_tracking_view, name='order_tracking'),
     path('orders/<int:order_id>/cancel/', order_views.cancel_order_view, name='cancel_order'),
     path('orders/history/', order_views.order_history_view, name='order_history'),

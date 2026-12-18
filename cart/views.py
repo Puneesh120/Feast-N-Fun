@@ -233,7 +233,7 @@ def checkout_view(request):
                     payment_method=Payment.Method.COD,
                     customer_notes=customer_notes
                 )
-                order.payment.instrument_detail = "Cash or Courier UPI QR at Doorstep"
+                order.payment.instrument_detail = "Pay Cash to Delivery Captain at Doorstep"
                 order.payment.save(update_fields=['instrument_detail', 'updated_at'])
                 messages.success(
                     request,
