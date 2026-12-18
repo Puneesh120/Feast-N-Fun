@@ -1301,3 +1301,111 @@ a:hover {
   }
 }
 
+.nav-link.active {
+  background-color: var(--action-light);
+  color: var(--action-primary);
+  font-weight: 700;
+}
+
+/* Swiggy-style Rolling Dish Strip Inside Restaurant Cards */
+.restaurant-dishes-roller-wrap {
+  margin: 0.25rem 0 0.9rem 0;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--border-color);
+}
+
+.restaurant-dishes-roller-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.restaurant-dishes-roller {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.35rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.restaurant-dishes-roller::-webkit-scrollbar {
+  display: none;
+}
+
+.rolling-dish-chip {
+  flex: 0 0 112px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--text-primary);
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.rolling-dish-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--action-primary);
+  color: var(--action-primary);
+}
+
+.rolling-dish-img-wrap {
+  position: relative;
+  width: 100%;
+  height: 66px;
+  background-color: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.rolling-dish-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rolling-dish-diet {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 4px;
+  padding: 2px;
+  display: inline-flex;
+}
+
+.rolling-dish-body {
+  padding: 0.35rem 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rolling-dish-name {
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--text-primary);
+}
+
+.rolling-dish-price {
+  font-size: 0.73rem;
+  font-weight: 800;
+  color: var(--action-primary);
+}
+

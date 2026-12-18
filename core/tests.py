@@ -444,3 +444,68 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertEqual(resp4.json()['nav_phase'], 'DELIVERED')
         order.payment.refresh_from_db()
         self.assertEqual(order.payment.status, Payment.Status.COMPLETED)
+
+    def test_strict_section_filtering_and_rolling_dishes(self):
+        """Ensure Pure Veg / Non-Veg sections strictly isolate dishes with zero mismatch and show rolling strips"""
+        # Add a NON_VEG dish to self.restaurant so it becomes a mixed kitchen, and add a pure veg kitchen
+        MenuItem.objects.create(
+            restaurant=self.restaurant,
+            category=self.category,
+            name='Spicy Chicken Penne',
+            description='Grilled chicken pasta',
+            base_price=Decimal('240.00'),
+            dietary_type=MenuItem.DietaryType.NON_VEG,
+            is_available=True,
+        )
+        pure_veg_rest = Restaurant.objects.create(
+            name='Pure Veg Tiffin',
+            street_address='5 Gandhi Bazaar',
+            city='Bengaluru',
+            postal_code='560004',
+            is_active=True,
+            is_accepting_orders=True,
+        )
+        pv_cat = MenuCategory.objects.create(restaurant=pure_veg_rest, name='Dosas')
+        MenuItem.objects.create(
+            restaurant=pure_veg_rest,
+            category=pv_cat,
+            name='Benne Masala Dosa',
+            description='Crispy butter dosa',
+            base_price=Decimal('90.00'),
+            dietary_type=MenuItem.DietaryType.VEG,
+            is_available=True,
+        )
+
+        # 1. All kitchens page displays rolling dish strips for every kitchen
+        resp_all = self.client.get(reverse('restaurant_list'))
+        self.assertEqual(resp_all.status_code, 200)
+        self.assertContains(resp_all, 'restaurant-dishes-roller')
+        self.assertContains(resp_all, 'Pasta Fresca')
+        self.assertContains(resp_all, 'Pure Veg Tiffin')
+
+        # 2. Pure Veg section strictly shows ONLY 100% Pure Veg kitchens & ZERO Non-Veg dishes
+        resp_veg = self.client.get(reverse('restaurant_list') + '?dietary=VEG')
+        self.assertEqual(resp_veg.status_code, 200)
+        self.assertContains(resp_veg, 'Pure Veg Tiffin')
+        self.assertContains(resp_veg, 'Benne Masala Dosa')
+        self.assertNotContains(resp_veg, 'Pasta Fresca')
+        self.assertNotContains(resp_veg, 'Spicy Chicken Penne')
+
+        # 3. Non-Veg section strictly shows ONLY Non-Veg dishes in rolling strips
+        resp_nv = self.client.get(reverse('restaurant_list') + '?dietary=NON_VEG')
+        self.assertEqual(resp_nv.status_code, 200)
+        self.assertContains(resp_nv, 'Pasta Fresca')
+        self.assertContains(resp_nv, 'Spicy Chicken Penne')
+        self.assertNotContains(resp_nv, 'Truffle Gnocchi')
+        self.assertNotContains(resp_nv, 'Pure Veg Tiffin')
+
+        # 4. Restaurant detail strictly enforces ?dietary=VEG / ?dietary=NON_VEG on server
+        detail_veg = self.client.get(reverse('restaurant_detail', kwargs={'slug': self.restaurant.slug}) + '?dietary=VEG')
+        self.assertEqual(detail_veg.status_code, 200)
+        self.assertContains(detail_veg, 'Truffle Gnocchi')
+        self.assertNotContains(detail_veg, 'Spicy Chicken Penne')
+
+        detail_nv = self.client.get(reverse('restaurant_detail', kwargs={'slug': self.restaurant.slug}) + '?dietary=NON_VEG')
+        self.assertEqual(detail_nv.status_code, 200)
+        self.assertContains(detail_nv, 'Spicy Chicken Penne')
+        self.assertNotContains(detail_nv, 'Truffle Gnocchi')

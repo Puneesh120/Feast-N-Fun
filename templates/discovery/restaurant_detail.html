@@ -81,21 +81,43 @@
   <div class="menu-filter-bar">
     <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 260px;">
       <span style="color: var(--text-muted); font-size: 1.1rem;">🔍</span>
-      <input type="text" id="menuSearchInput" placeholder="Search dishes in {{ restaurant.name }}..." class="form-control" style="border-radius: var(--radius-pill); padding: 0.45rem 1rem; font-size: 0.9rem;" oninput="filterMenuItems()">
+      <input type="text" id="menuSearchInput" value="{{ menu_search }}" placeholder="Search dishes in {{ restaurant.name }}..." class="form-control" style="border-radius: var(--radius-pill); padding: 0.45rem 1rem; font-size: 0.9rem;" oninput="filterMenuItems()">
     </div>
     
-    <div style="display: flex; align-items: center; gap: 8px;">
-      <button type="button" class="filter-pill-btn active" id="btnFilterAll" onclick="setDietaryFilter('ALL')">
-        All
-      </button>
-      <button type="button" class="filter-pill-btn" id="btnFilterVeg" onclick="setDietaryFilter('VEG')">
-        <span class="diet-icon diet-icon-veg"></span> Pure Veg
-      </button>
-      <button type="button" class="filter-pill-btn" id="btnFilterNonVeg" onclick="setDietaryFilter('NON_VEG')">
-        <span class="diet-icon diet-icon-nonveg"></span> Non-Veg
-      </button>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <a href="{% url 'restaurant_detail' restaurant.slug %}" class="filter-pill-btn {% if dietary_filter == 'ALL' and not collection_slug and not menu_search %}active{% endif %}" id="btnFilterAll">
+        All Menu
+      </a>
+      <a href="{% url 'restaurant_detail' restaurant.slug %}?dietary=VEG" class="filter-pill-btn {% if dietary_filter == 'VEG' %}active{% endif %}" id="btnFilterVeg">
+        <span class="diet-icon diet-icon-veg"></span> Pure Veg Only
+      </a>
+      {% if not is_pure_veg_kitchen %}
+        <a href="{% url 'restaurant_detail' restaurant.slug %}?dietary=NON_VEG" class="filter-pill-btn {% if dietary_filter == 'NON_VEG' %}active{% endif %}" id="btnFilterNonVeg">
+          <span class="diet-icon diet-icon-nonveg"></span> Non-Veg Only
+        </a>
+      {% endif %}
     </div>
   </div>
+
+  <!-- Strict Active Section Banner -->
+  {% if dietary_filter == 'VEG' or dietary_filter == 'NON_VEG' or active_collection or menu_search %}
+    <div class="alert {% if dietary_filter == 'VEG' %}alert-success{% elif dietary_filter == 'NON_VEG' %}alert-error{% else %}alert-warning{% endif %}" style="margin-bottom: var(--space-lg);">
+      <div>
+        {% if dietary_filter == 'VEG' %}
+          <strong>🟢 Pure Veg Mode Active:</strong> Strictly showing vegetarian dishes only from {{ restaurant.name }}.
+        {% elif dietary_filter == 'NON_VEG' %}
+          <strong>🔺 Non-Veg Filter Active:</strong> Strictly showing non-vegetarian dishes only from {{ restaurant.name }}.
+        {% elif active_collection %}
+          <strong>🍽️ {{ active_collection.title }}:</strong> Showing dishes curated for this section.
+        {% elif menu_search %}
+          <strong>🔍 Filtered by "{{ menu_search }}":</strong> Showing matching dishes only.
+        {% endif %}
+      </div>
+      <a href="{% url 'restaurant_detail' restaurant.slug %}" class="btn btn-outline btn-sm" style="background: #FFFFFF;">
+        Show Full Menu
+      </a>
+    </div>
+  {% endif %}
 
   <!-- Menu Layout: Categorized Menu & Sticky Sidebar -->
   <div style="display: grid; grid-template-columns: 1fr 340px; gap: var(--space-2xl); align-items: start;">
@@ -106,13 +128,13 @@
         <section class="menu-category-section" style="margin-bottom: var(--space-2xl);">
           <div style="margin-bottom: var(--space-lg); border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: baseline;">
             <h2>{{ category.name }}</h2>
-            <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">{{ category.items.count }} items</span>
+            <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">{{ category.filtered_items|length }} items</span>
           </div>
           {% if category.description %}
             <p style="font-size: 0.9rem; margin-top: -0.75rem; margin-bottom: 1rem;">{{ category.description }}</p>
           {% endif %}
 
-          {% for item in category.items.all %}
+          {% for item in category.filtered_items %}
             <div class="menu-item-card" data-diet="{{ item.dietary_type }}" data-name="{{ item.name|lower }}" style="align-items: center;">
               {% if item.image %}
                 <div class="menu-item-thumb">
@@ -160,6 +182,15 @@
             </div>
           {% endfor %}
         </section>
+      {% empty %}
+        <div class="card" style="text-align: center; padding: var(--space-2xl); background: var(--bg-card); margin-bottom: var(--space-2xl);">
+          <span style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;">🥗</span>
+          <h3 style="margin-bottom: 0.25rem;">No dishes matched this section filter</h3>
+          <p style="font-size: 0.9rem; margin-bottom: 1rem;">No items in {{ restaurant.name }} match the active dietary or section filter.</p>
+          <a href="{% url 'restaurant_detail' restaurant.slug %}" class="btn btn-primary btn-sm">
+            View Full Menu
+          </a>
+        </div>
       {% endfor %}
 
       <!-- Empty Filter State -->
@@ -167,9 +198,9 @@
         <span style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;">🔍</span>
         <h3 style="margin-bottom: 0.25rem;">No dishes match your filter</h3>
         <p style="font-size: 0.9rem; margin-bottom: 1rem;">Try clearing your search query or switching dietary preferences.</p>
-        <button type="button" class="btn btn-outline btn-sm" onclick="setDietaryFilter('ALL'); document.getElementById('menuSearchInput').value=''; filterMenuItems();">
+        <a href="{% url 'restaurant_detail' restaurant.slug %}" class="btn btn-outline btn-sm">
           Reset Filter &amp; Show All
-        </button>
+        </a>
       </div>
 
       <!-- Customer Reviews Section -->
@@ -376,13 +407,16 @@ function openDishModal(itemId, itemName, basePrice, description, variants, addon
   openModal('dishCustomizeModal');
 }
 
-let currentDietaryFilter = 'ALL';
+let currentDietaryFilter = '{{ dietary_filter|default:"ALL"|escapejs }}';
 
 function setDietaryFilter(diet) {
   currentDietaryFilter = diet;
-  document.getElementById('btnFilterAll').classList.toggle('active', diet === 'ALL');
-  document.getElementById('btnFilterVeg').classList.toggle('active', diet === 'VEG');
-  document.getElementById('btnFilterNonVeg').classList.toggle('active', diet === 'NON_VEG');
+  const allBtn = document.getElementById('btnFilterAll');
+  const vegBtn = document.getElementById('btnFilterVeg');
+  const nvBtn = document.getElementById('btnFilterNonVeg');
+  if (allBtn) allBtn.classList.toggle('active', diet === 'ALL');
+  if (vegBtn) vegBtn.classList.toggle('active', diet === 'VEG');
+  if (nvBtn) nvBtn.classList.toggle('active', diet === 'NON_VEG');
   filterMenuItems();
 }
 
