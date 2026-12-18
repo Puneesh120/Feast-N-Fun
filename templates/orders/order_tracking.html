@@ -274,6 +274,8 @@
             <strong style="font-size: 0.92rem; color: var(--text-primary);">{{ order.payment.get_payment_method_display|default:"Online Payment" }}</strong>
             {% if order.payment.status == 'COMPLETED' %}
               <span class="badge badge-veg">✓ Payment Settled</span>
+            {% elif order.payment.status == 'REFUNDED' %}
+              <span class="badge badge-purple">♻️ Refund Initiated</span>
             {% elif order.payment.status == 'FAILED' %}
               <span class="badge badge-nonveg">✕ Payment Failed</span>
             {% elif order.payment.payment_method == 'COD' %}
@@ -282,7 +284,17 @@
               <span class="badge badge-warning">⏳ Payment Pending</span>
             {% endif %}
           </div>
-          {% if order.payment and order.payment.status != 'COMPLETED' and order.payment.payment_method != 'COD' and order.status != 'CANCELLED' and order.status != 'REJECTED' %}
+          {% if order.payment.instrument_detail %}
+            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">
+              {{ order.payment.instrument_detail }}
+            </div>
+          {% endif %}
+          {% if order.payment.transaction_reference %}
+            <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">
+              Ref: {{ order.payment.transaction_reference }}
+            </div>
+          {% endif %}
+          {% if order.payment and order.payment.status != 'COMPLETED' and order.payment.status != 'REFUNDED' and order.payment.payment_method != 'COD' and order.status != 'CANCELLED' and order.status != 'REJECTED' %}
             <a href="{% url 'payment_checkout' order.id %}" class="btn btn-primary btn-sm" style="width: 100%; margin-top: 0.75rem;">
               Pay ₹{{ order.final_total }} or Switch to COD &rarr;
             </a>
@@ -316,6 +328,8 @@
             <span>
               {% if order.payment.status == 'COMPLETED' %}
                 Total Paid
+              {% elif order.payment.status == 'REFUNDED' %}
+                Amount Refunded
               {% elif order.payment.payment_method == 'COD' %}
                 Due on Delivery
               {% else %}

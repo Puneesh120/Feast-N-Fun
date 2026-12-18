@@ -182,6 +182,18 @@ class OrderService:
 
         order.transition_to(new_status, user=user, notes=notes)
 
+        # Auto-refund settled online payments when an order is cancelled or rejected
+        refund_note = ""
+        if new_status in (Order.Status.CANCELLED, Order.Status.REJECTED):
+            payment = getattr(order, 'payment', None)
+            if payment and payment.status == Payment.Status.COMPLETED:
+                from payments.services import PaymentService
+                refund = PaymentService.process_refund(
+                    payment,
+                    reason=notes or f"Order {new_status.lower()}"
+                )
+                refund_note = f" A refund of ₹{refund.amount} ({refund.refund_reference}) has been initiated."
+
         # Notify customer
         status_labels = {
             Order.Status.CONFIRMED: "The kitchen has confirmed your order.",
@@ -190,8 +202,8 @@ class OrderService:
             Order.Status.PICKED_UP: "Courier has collected your order.",
             Order.Status.OUT_FOR_DELIVERY: "Courier is heading to your delivery address.",
             Order.Status.DELIVERED: "Your order has arrived! Enjoy your meal.",
-            Order.Status.CANCELLED: f"Your order has been cancelled: {notes}",
-            Order.Status.REJECTED: f"The restaurant could not accept your order: {notes}",
+            Order.Status.CANCELLED: f"Your order has been cancelled: {notes}.{refund_note}",
+            Order.Status.REJECTED: f"The restaurant could not accept your order: {notes}.{refund_note}",
         }
 
         Notification.objects.create(

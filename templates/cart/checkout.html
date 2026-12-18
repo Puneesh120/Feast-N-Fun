@@ -139,25 +139,33 @@
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <input type="radio" name="payment_method" id="radioOnline" value="MOCK_GATEWAY" required onchange="selectPaymentChoice('MOCK_GATEWAY')">
-                  <strong style="color: var(--text-primary); font-size: 1rem;">🌐 Online Payment</strong>
+                  <strong style="color: var(--text-primary); font-size: 1rem;">🌐 Pay Online</strong>
                 </div>
-                <span class="badge badge-primary" style="font-size: 0.7rem;">UPI / Card</span>
+                <span class="badge badge-primary" style="font-size: 0.7rem;">UPI / QR / Card / Wallet</span>
               </div>
               <p style="font-size: 0.84rem; margin: 0; color: var(--text-secondary);">
-                Pay via Google Pay, PhonePe, Paytm, Credit/Debit Card, or NetBanking on the next payment screen.
+                Google Pay, PhonePe, Paytm, Scan &amp; Pay UPI QR, Cards, Wallets, NetBanking, or Pay Later.
               </p>
             </label>
 
-            <label id="cardOptionCod" onclick="selectPaymentChoice('COD')" style="display: flex; flex-direction: column; gap: 8px; padding: 1.15rem; border: 2px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; background: var(--bg-surface); transition: all 0.15s ease;">
+            <label id="cardOptionCod" {% if cod_eligible %}onclick="selectPaymentChoice('COD')"{% endif %} style="display: flex; flex-direction: column; gap: 8px; padding: 1.15rem; border: 2px solid var(--border-color); border-radius: var(--radius-md); cursor: {% if cod_eligible %}pointer{% else %}not-allowed{% endif %}; background: var(--bg-surface); transition: all 0.15s ease; {% if not cod_eligible %}opacity: 0.6;{% endif %}">
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <input type="radio" name="payment_method" id="radioCod" value="COD" required onchange="selectPaymentChoice('COD')">
+                  <input type="radio" name="payment_method" id="radioCod" value="COD" required {% if not cod_eligible %}disabled{% endif %} onchange="selectPaymentChoice('COD')">
                   <strong style="color: var(--text-primary); font-size: 1rem;">💵 Cash on Delivery</strong>
                 </div>
-                <span class="badge badge-veg" style="font-size: 0.7rem;">Pay at Door</span>
+                {% if cod_eligible %}
+                  <span class="badge badge-veg" style="font-size: 0.7rem;">Pay at Door</span>
+                {% else %}
+                  <span class="badge badge-nonveg" style="font-size: 0.7rem;">Max ₹{{ cod_max_limit|floatformat:0 }}</span>
+                {% endif %}
               </div>
               <p style="font-size: 0.84rem; margin: 0; color: var(--text-secondary);">
-                Pay in cash or scan courier UPI QR code directly when your order is delivered.
+                {% if cod_eligible %}
+                  Pay in cash or scan courier UPI QR code directly when your order is delivered.
+                {% else %}
+                  Cash on Delivery is available up to ₹{{ cod_max_limit|floatformat:0 }}. Please use Online Payment.
+                {% endif %}
               </p>
             </label>
           </div>
@@ -230,7 +238,7 @@
               <button type="button" id="summaryBtnOnline" onclick="selectPaymentChoice('MOCK_GATEWAY')" class="btn btn-outline btn-sm" style="width: 100%; font-size: 0.8rem; border-radius: var(--radius-sm); background: var(--bg-surface);">
                 🌐 Online
               </button>
-              <button type="button" id="summaryBtnCod" onclick="selectPaymentChoice('COD')" class="btn btn-outline btn-sm" style="width: 100%; font-size: 0.8rem; border-radius: var(--radius-sm); background: var(--bg-surface);">
+              <button type="button" id="summaryBtnCod" {% if cod_eligible %}onclick="selectPaymentChoice('COD')"{% else %}disabled style="width: 100%; font-size: 0.8rem; border-radius: var(--radius-sm); background: var(--bg-surface); opacity: 0.5; cursor: not-allowed;"{% endif %} class="btn btn-outline btn-sm" {% if cod_eligible %}style="width: 100%; font-size: 0.8rem; border-radius: var(--radius-sm); background: var(--bg-surface);"{% endif %}>
                 💵 Cash (COD)
               </button>
             </div>

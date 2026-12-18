@@ -1,0 +1,583 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment Options — ₹{{ totals.final_total }} | Feast N Fun{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: var(--space-xl); padding-bottom: var(--space-3xl); max-width: 1040px;">
+
+  <!-- Swiggy/Zomato style Top Payment Bar -->
+  <div class="card" style="margin-bottom: var(--space-xl); padding: 1.15rem 1.5rem; background: var(--bg-card); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+        <a href="{% url 'checkout' %}" style="font-size: 0.85rem; font-weight: 700; color: var(--action-primary);">&larr; Back to Address</a>
+        <span style="color: var(--border-dark);">|</span>
+        <span class="badge badge-veg" style="font-size: 0.72rem;">🔒 Cart Safe Until Paid</span>
+      </div>
+      <h1 style="font-size: 1.65rem; margin: 0;">Payment Options</h1>
+      <div style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 2px;">
+        <strong>{{ cart.restaurant.name }}</strong> &bull; {{ cart.total_items }} item{{ cart.total_items|pluralize }} &bull;
+        Delivering to <strong>{{ address.recipient_name }}</strong> ({{ address.street_address }})
+      </div>
+    </div>
+
+    <div style="text-align: right;">
+      <span style="display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Total Payable</span>
+      <span style="font-size: 1.75rem; font-weight: 800; color: var(--action-primary);">₹{{ totals.final_total }}</span>
+    </div>
+  </div>
+
+  {% if failure_banner %}
+    <div class="alert alert-error" style="margin-bottom: var(--space-lg);">
+      <div>
+        <strong>Payment Failed:</strong> {{ failure_banner }}
+      </div>
+    </div>
+  {% endif %}
+
+  <div style="display: grid; grid-template-columns: 1.45fr 1fr; gap: var(--space-xl); align-items: start;">
+
+    <!-- Left Column: Payment Methods / Verification Step -->
+    <div>
+      {% if step == 'upi_qr' %}
+        <!-- ======================================================= -->
+        <!-- VERIFICATION A: LIVE UPI QR CODE SCAN & PAY             -->
+        <!-- ======================================================= -->
+        <div class="card" style="background: var(--bg-card);">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+            <div>
+              <h3 style="font-size: 1.2rem; margin: 0;">Scan QR with {{ draft.upi_app|default:"Any UPI App" }}</h3>
+              <span style="font-size: 0.82rem; color: var(--text-secondary);">Your order will be placed once you confirm the scan</span>
+            </div>
+            <span class="badge badge-warning" id="upiCountdownBadge">⏱ 05:00</span>
+          </div>
+
+          <div style="background: linear-gradient(180deg, var(--bg-secondary) 0%, #FFFFFF 100%); border: 1.5px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem; text-align: center; margin-bottom: 1.25rem;">
+            <div style="display: inline-block; background: #FFFFFF; padding: 1rem; border-radius: var(--radius-md); border: 2px solid var(--text-primary); box-shadow: var(--shadow-md); width: 220px; height: 220px;">
+              {{ upi_qr_svg|safe }}
+            </div>
+            <div style="margin-top: 1rem;">
+              <div style="font-size: 1.2rem; font-weight: 800; color: var(--action-primary);">Amount: ₹{{ totals.final_total }}</div>
+              <div style="font-size: 0.85rem; color: var(--text-primary); margin-top: 3px;">Payee UPI ID: <strong>{{ upi_vpa }}</strong></div>
+              <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">Ref: {{ draft.temp_ref }}</div>
+            </div>
+          </div>
+
+          <form action="{% url 'checkout_payment' %}" method="POST" style="margin-bottom: 1rem;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="confirm_upi_qr">
+            <div class="form-group">
+              <label class="form-label" for="id_upi_utr">12-Digit UPI Reference / UTR (Optional)</label>
+              <input type="text" name="upi_utr" id="id_upi_utr" placeholder="e.g. 435219804312" class="form-control">
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+              ✓ I Have Scanned &amp; Paid ₹{{ totals.final_total }} — Place Order
+            </button>
+          </form>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <a href="{% url 'checkout_payment' %}" class="btn btn-outline btn-sm">&larr; All Payment Options</a>
+            <form action="{% url 'checkout_payment' %}" method="POST">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="simulate_failure">
+              <input type="hidden" name="failure_reason" value="UPI QR session expired / cancelled">
+              <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; color: var(--status-error);">Simulate Failed Payment</button>
+            </form>
+          </div>
+        </div>
+
+      {% elif step == 'upi_collect' %}
+        <!-- ======================================================= -->
+        <!-- VERIFICATION B: UPI ID / APP COLLECT APPROVAL           -->
+        <!-- ======================================================= -->
+        <div class="card" style="background: var(--bg-card);">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+            <h3 style="font-size: 1.2rem; margin: 0;">Approve Request in Your UPI App</h3>
+            <span class="badge badge-warning" id="upiCountdownBadge">⏱ 05:00</span>
+          </div>
+
+          <div style="background: var(--action-light); border: 1.5px solid var(--action-border); border-radius: var(--radius-md); padding: 1.5rem; text-align: center; margin-bottom: 1.25rem;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📲</div>
+            <div style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">
+              Collect request of ₹{{ totals.final_total }} sent to <span style="color: var(--action-primary);">{{ draft.upi_id }}</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;">
+              Open your UPI app (GPay / PhonePe / Paytm), enter your UPI PIN, and tap Confirm below once approved.
+            </p>
+          </div>
+
+          <form action="{% url 'checkout_payment' %}" method="POST" style="margin-bottom: 1rem;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="confirm_upi_collect">
+            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+              ✓ Approved in UPI App — Complete Payment (₹{{ totals.final_total }})
+            </button>
+          </form>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <a href="{% url 'checkout_payment' %}" class="btn btn-outline btn-sm">&larr; All Payment Options</a>
+            <form action="{% url 'checkout_payment' %}" method="POST">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="simulate_failure">
+              <input type="hidden" name="failure_reason" value="UPI collect request declined by user">
+              <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; color: var(--status-error);">Simulate Declined</button>
+            </form>
+          </div>
+        </div>
+
+      {% elif step == 'card_otp' %}
+        <!-- ======================================================= -->
+        <!-- VERIFICATION C: 3D SECURE BANK OTP FOR CARDS            -->
+        <!-- ======================================================= -->
+        <div class="card" style="background: var(--bg-card);">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+            <div>
+              <h3 style="font-size: 1.2rem; margin: 0;">3D Secure Bank Verification</h3>
+              <span style="font-size: 0.82rem; color: var(--text-secondary);">{{ draft.network }} ending in •••• {{ draft.last4 }}</span>
+            </div>
+            <span class="badge badge-primary">OTP Required</span>
+          </div>
+
+          <div class="alert alert-warning" style="margin-bottom: 1rem;">
+            <div>
+              <strong>Simulated Bank SMS:</strong> Use Demo OTP <strong style="letter-spacing: 0.1em;">{{ demo_otp }}</strong> to authorize ₹{{ totals.final_total }}.
+            </div>
+          </div>
+
+          <form action="{% url 'checkout_payment' %}" method="POST" style="margin-bottom: 1rem;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="confirm_card_otp">
+            <div class="form-group">
+              <label class="form-label" for="id_card_otp">Enter 6-Digit Bank OTP</label>
+              <input type="text" name="otp_code" id="id_card_otp" placeholder="Enter 123456" maxlength="6" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+              Verify OTP &amp; Pay ₹{{ totals.final_total }} &rarr;
+            </button>
+          </form>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <a href="{% url 'checkout_payment' %}" class="btn btn-outline btn-sm">&larr; Cancel &amp; Choose Other</a>
+            <form action="{% url 'checkout_payment' %}" method="POST">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="simulate_failure">
+              <input type="hidden" name="failure_reason" value="3D Secure OTP authentication failed">
+              <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; color: var(--status-error);">Simulate Bank Decline</button>
+            </form>
+          </div>
+        </div>
+
+      {% elif step == 'wallet_otp' %}
+        <!-- ======================================================= -->
+        <!-- VERIFICATION D: WALLET OTP CONFIRMATION                 -->
+        <!-- ======================================================= -->
+        <div class="card" style="background: var(--bg-card);">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+            <h3 style="font-size: 1.2rem; margin: 0;">Verify {{ draft.wallet_provider }} Wallet</h3>
+            <span class="badge badge-primary">Mobile ••••••{{ draft.wallet_phone|slice:"-4:" }}</span>
+          </div>
+
+          <div class="alert alert-warning" style="margin-bottom: 1rem;">
+            <div>
+              <strong>Wallet OTP:</strong> Enter Demo OTP <strong style="letter-spacing: 0.1em;">{{ demo_otp }}</strong> to debit ₹{{ totals.final_total }} from {{ draft.wallet_provider }}.
+            </div>
+          </div>
+
+          <form action="{% url 'checkout_payment' %}" method="POST" style="margin-bottom: 1rem;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="confirm_wallet_otp">
+            <div class="form-group">
+              <label class="form-label" for="id_wallet_otp">Enter Wallet OTP</label>
+              <input type="text" name="otp_code" id="id_wallet_otp" placeholder="Enter 123456" maxlength="6" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+              Authorize ₹{{ totals.final_total }} from {{ draft.wallet_provider }} &rarr;
+            </button>
+          </form>
+
+          <a href="{% url 'checkout_payment' %}" class="btn btn-outline btn-sm" style="width: 100%;">&larr; Back to Payment Options</a>
+        </div>
+
+      {% elif step == 'netbanking_auth' %}
+        <!-- ======================================================= -->
+        <!-- VERIFICATION E: NETBANKING PORTAL AUTHORIZATION         -->
+        <!-- ======================================================= -->
+        <div class="card" style="background: var(--bg-card);">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+            <h3 style="font-size: 1.2rem; margin: 0;">{{ draft.bank_name }} NetBanking Portal</h3>
+            <span class="badge badge-primary">Bank Sandbox</span>
+          </div>
+
+          <div style="background: var(--bg-secondary); padding: 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.25rem;">
+            <div style="font-size: 0.9rem; color: var(--text-secondary);">Merchant: <strong>Feast N Fun Technologies</strong></div>
+            <div style="font-size: 1.2rem; font-weight: 800; color: var(--action-primary); margin-top: 4px;">Amount: ₹{{ totals.final_total }}</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Authorize transaction in {{ draft.bank_name }} simulator below.</div>
+          </div>
+
+          <form action="{% url 'checkout_payment' %}" method="POST" style="margin-bottom: 0.75rem;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="confirm_netbanking">
+            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+              ✓ Authorize Payment of ₹{{ totals.final_total }}
+            </button>
+          </form>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <a href="{% url 'checkout_payment' %}" class="btn btn-outline btn-sm">&larr; Cancel</a>
+            <form action="{% url 'checkout_payment' %}" method="POST">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="simulate_failure">
+              <input type="hidden" name="failure_reason" value="{{ draft.bank_name }} NetBanking transaction aborted">
+              <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; color: var(--status-error);">Simulate Bank Failure</button>
+            </form>
+          </div>
+        </div>
+
+      {% else %}
+        <!-- ======================================================= -->
+        <!-- UNIFIED SWIGGY / ZOMATO PAYMENT SHEET (6 CATEGORIES)    -->
+        <!-- ======================================================= -->
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+
+          <!-- 1. UPI (Preferred) -->
+          <div class="card" style="background: var(--bg-card); border: 2px solid var(--action-primary);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.4rem;">📱</span>
+                <div>
+                  <strong style="font-size: 1.05rem; color: var(--text-primary);">Pay by any UPI App</strong>
+                  <span style="display: block; font-size: 0.8rem; color: var(--text-secondary);">Instant QR Scan, Google Pay, PhonePe, Paytm, BHIM</span>
+                </div>
+              </div>
+              <span class="badge badge-primary">PREFERRED</span>
+            </div>
+
+            <!-- 1-Tap UPI Apps -> Opens QR Scan & Verify -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1rem;">
+              {% for app_name in upi_apps_list %}{% endfor %}
+              <form action="{% url 'checkout_payment' %}" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="start_upi_qr">
+                <input type="hidden" name="upi_app" value="Google Pay">
+                <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; font-size: 0.8rem; border-radius: var(--radius-sm);">GPay</button>
+              </form>
+              <form action="{% url 'checkout_payment' %}" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="start_upi_qr">
+                <input type="hidden" name="upi_app" value="PhonePe">
+                <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; font-size: 0.8rem; border-radius: var(--radius-sm);">PhonePe</button>
+              </form>
+              <form action="{% url 'checkout_payment' %}" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="start_upi_qr">
+                <input type="hidden" name="upi_app" value="Paytm">
+                <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; font-size: 0.8rem; border-radius: var(--radius-sm);">Paytm</button>
+              </form>
+              <form action="{% url 'checkout_payment' %}" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="start_upi_qr">
+                <input type="hidden" name="upi_app" value="BHIM / Any UPI">
+                <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; font-size: 0.8rem; border-radius: var(--radius-sm);">BHIM</button>
+              </form>
+            </div>
+
+            <!-- Inline Scan QR Preview Box -->
+            <div style="background: var(--action-light); border: 1px solid var(--action-border); border-radius: var(--radius-sm); padding: 1rem; display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
+              <div style="width: 96px; height: 96px; background: #FFF; padding: 6px; border-radius: 6px; border: 1px solid var(--text-primary); flex-shrink: 0;">
+                {{ upi_qr_svg|safe }}
+              </div>
+              <div style="flex: 1; min-width: 180px;">
+                <strong style="font-size: 0.95rem; color: var(--text-primary);">Scan &amp; Pay UPI QR</strong>
+                <p style="font-size: 0.8rem; margin: 2px 0 8px 0; color: var(--text-secondary);">Scan QR code to pay ₹{{ totals.final_total }} directly to {{ upi_vpa }}</p>
+                <form action="{% url 'checkout_payment' %}" method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="start_upi_qr">
+                  <input type="hidden" name="upi_app" value="UPI QR Scanner">
+                  <button type="submit" class="btn btn-primary btn-sm">Open Full QR Scan &amp; Pay &rarr;</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Or Enter UPI ID -->
+            <form action="{% url 'checkout_payment' %}" method="POST" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="start_upi_collect">
+              <input type="text" name="upi_id" placeholder="Enter UPI ID (e.g. name@okicici)" class="form-control" style="flex: 1; min-width: 200px;" required>
+              <button type="submit" class="btn btn-secondary btn-sm">Verify &amp; Pay &rarr;</button>
+            </form>
+          </div>
+
+          <!-- 2. Credit & Debit Cards -->
+          <div class="card" style="background: var(--bg-card);">
+            <button type="button" onclick="toggleMethodPanel('cardPanel')" style="width: 100%; background: none; border: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.4rem;">💳</span>
+                <div>
+                  <strong style="font-size: 1.05rem; color: var(--text-primary);">Credit &amp; Debit Cards</strong>
+                  <span style="display: block; font-size: 0.8rem; color: var(--text-secondary);">Visa, Mastercard, RuPay, Amex with 3D Secure OTP</span>
+                </div>
+              </div>
+              <span class="badge" style="background: var(--bg-secondary); color: var(--text-primary);">Expand ▾</span>
+            </button>
+
+            <form action="{% url 'checkout_payment' %}" method="POST" id="cardPanel" style="display: none; margin-top: 1rem; border-top: 1px solid var(--border-light); padding-top: 1rem;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="start_card_otp">
+              <div class="form-group">
+                <label class="form-label" for="sheet_card_num">Card Number <span id="cardBrandBadge" class="badge badge-primary" style="display:none; font-size: 0.68rem; margin-left: 6px;"></span></label>
+                <input type="text" name="card_number" id="sheet_card_num" placeholder="4242 4242 4242 4242" maxlength="19" class="form-control" oninput="detectCardNetworkUI(this.value)" required>
+              </div>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label" for="sheet_card_exp">Valid Thru (MM/YY)</label>
+                  <input type="text" name="card_expiry" id="sheet_card_exp" placeholder="12/29" maxlength="5" class="form-control" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="sheet_card_cvv">CVV</label>
+                  <input type="password" name="card_cvv" id="sheet_card_cvv" placeholder="123" maxlength="4" class="form-control" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="sheet_card_name">Name on Card</label>
+                  <input type="text" name="card_holder" id="sheet_card_name" value="{{ request.user.get_full_name|default:request.user.username }}" class="form-control">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">
+                Proceed to Bank OTP Verification (₹{{ totals.final_total }}) &rarr;
+              </button>
+            </form>
+          </div>
+
+          <!-- 3. Wallets -->
+          <div class="card" style="background: var(--bg-card);">
+            <button type="button" onclick="toggleMethodPanel('walletPanel')" style="width: 100%; background: none; border: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.4rem;">👛</span>
+                <div>
+                  <strong style="font-size: 1.05rem; color: var(--text-primary);">Wallets</strong>
+                  <span style="display: block; font-size: 0.8rem; color: var(--text-secondary);">Amazon Pay, Paytm Wallet, PhonePe Wallet, Mobikwik</span>
+                </div>
+              </div>
+              <span class="badge" style="background: var(--bg-secondary); color: var(--text-primary);">Expand ▾</span>
+            </button>
+
+            <form action="{% url 'checkout_payment' %}" method="POST" id="walletPanel" style="display: none; margin-top: 1rem; border-top: 1px solid var(--border-light); padding-top: 1rem;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="start_wallet_otp">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="sheet_wallet_provider">Select Wallet</label>
+                  <select name="wallet_provider" id="sheet_wallet_provider" class="form-select">
+                    <option value="Amazon Pay">Amazon Pay Balance</option>
+                    <option value="Paytm Wallet">Paytm Wallet</option>
+                    <option value="PhonePe Wallet">PhonePe Wallet</option>
+                    <option value="Mobikwik">Mobikwik</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="sheet_wallet_phone">Registered Mobile Number</label>
+                  <input type="text" name="wallet_phone" id="sheet_wallet_phone" value="9845012345" placeholder="10-digit mobile" maxlength="10" class="form-control" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">
+                Send Wallet OTP &amp; Pay ₹{{ totals.final_total }} &rarr;
+              </button>
+            </form>
+          </div>
+
+          <!-- 4. NetBanking -->
+          <div class="card" style="background: var(--bg-card);">
+            <button type="button" onclick="toggleMethodPanel('nbPanel')" style="width: 100%; background: none; border: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.4rem;">🏦</span>
+                <div>
+                  <strong style="font-size: 1.05rem; color: var(--text-primary);">NetBanking</strong>
+                  <span style="display: block; font-size: 0.8rem; color: var(--text-secondary);">HDFC, ICICI, SBI, Axis, Kotak &amp; 40+ Indian banks</span>
+                </div>
+              </div>
+              <span class="badge" style="background: var(--bg-secondary); color: var(--text-primary);">Expand ▾</span>
+            </button>
+
+            <form action="{% url 'checkout_payment' %}" method="POST" id="nbPanel" style="display: none; margin-top: 1rem; border-top: 1px solid var(--border-light); padding-top: 1rem;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="start_netbanking">
+              <div class="form-group">
+                <label class="form-label" for="sheet_nb_bank">Select Bank</label>
+                <select name="bank_name" id="sheet_nb_bank" class="form-select">
+                  <option value="HDFC Bank">HDFC Bank</option>
+                  <option value="ICICI Bank">ICICI Bank</option>
+                  <option value="State Bank of India">State Bank of India (SBI)</option>
+                  <option value="Axis Bank">Axis Bank</option>
+                  <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">
+                Proceed to Bank Portal (₹{{ totals.final_total }}) &rarr;
+              </button>
+            </form>
+          </div>
+
+          <!-- 5. Pay Later -->
+          <div class="card" style="background: var(--bg-card);">
+            <button type="button" onclick="toggleMethodPanel('payLaterPanel')" style="width: 100%; background: none; border: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.4rem;">⏱️</span>
+                <div>
+                  <strong style="font-size: 1.05rem; color: var(--text-primary);">Pay Later</strong>
+                  <span style="display: block; font-size: 0.8rem; color: var(--text-secondary);">Simpl, LazyPay, ICICI PayLater — 1-tap order now, settle later</span>
+                </div>
+              </div>
+              <span class="badge" style="background: var(--bg-secondary); color: var(--text-primary);">Expand ▾</span>
+            </button>
+
+            <form action="{% url 'checkout_payment' %}" method="POST" id="payLaterPanel" style="display: none; margin-top: 1rem; border-top: 1px solid var(--border-light); padding-top: 1rem;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="confirm_pay_later">
+              <div class="form-group">
+                <label class="form-label" for="sheet_paylater">Choose Pay Later Account</label>
+                <select name="paylater_provider" id="sheet_paylater" class="form-select">
+                  <option value="Simpl Pay Later">Simpl (Pay in 15 days)</option>
+                  <option value="LazyPay">LazyPay</option>
+                  <option value="ICICI PayLater">ICICI PayLater</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">
+                1-Tap Pay ₹{{ totals.final_total }} via Pay Later &rarr;
+              </button>
+            </form>
+          </div>
+
+          <!-- 6. Cash on Delivery -->
+          <div class="card" style="background: var(--bg-card);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.4rem;">💵</span>
+                <div>
+                  <strong style="font-size: 1.05rem; color: var(--text-primary);">Cash / Pay on Delivery</strong>
+                  <span style="display: block; font-size: 0.8rem; color: var(--text-secondary);">
+                    {% if cod_eligible %}
+                      Pay cash or scan courier UPI QR when food arrives
+                    {% else %}
+                      Not available for orders above ₹{{ cod_max_limit|floatformat:0 }}
+                    {% endif %}
+                  </span>
+                </div>
+              </div>
+              {% if cod_eligible %}
+                <form action="{% url 'checkout_payment' %}" method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="confirm_cod">
+                  <button type="submit" class="btn btn-secondary btn-sm">
+                    Place COD Order (₹{{ totals.final_total }}) &rarr;
+                  </button>
+                </form>
+              {% else %}
+                <span class="badge badge-nonveg">Limit ₹{{ cod_max_limit|floatformat:0 }}</span>
+              {% endif %}
+            </div>
+          </div>
+
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Right Column: Sticky Bill Breakdown -->
+    <div class="card" style="background: var(--bg-card); position: sticky; top: 90px;">
+      <h3 style="font-size: 1.15rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        Bill Summary
+      </h3>
+
+      <div style="display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1rem; max-height: 180px; overflow-y: auto; font-size: 0.85rem;">
+        {% for item in cart.items.all %}
+          <div style="display: flex; justify-content: space-between;">
+            <span>{{ item.quantity }}x {{ item.item.name }}</span>
+            <span>₹{{ item.line_total }}</span>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div style="border-top: 1px solid var(--border-color); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.9rem;">
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-secondary);">Item Subtotal</span>
+          <span>₹{{ totals.subtotal }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-secondary);">Packaging</span>
+          <span>₹{{ totals.packaging_charge }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-secondary);">Delivery Fee</span>
+          <span>{% if totals.delivery_fee == 0 %}FREE{% else %}₹{{ totals.delivery_fee }}{% endif %}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-secondary);">Tax (5%)</span>
+          <span>₹{{ totals.tax_amount }}</span>
+        </div>
+        {% if totals.discount_amount > 0 %}
+          <div style="display: flex; justify-content: space-between; color: var(--status-success); font-weight: 600;">
+            <span>Coupon ({{ cart.applied_coupon_code }})</span>
+            <span>-₹{{ totals.discount_amount }}</span>
+          </div>
+        {% endif %}
+        <div style="border-top: 2px solid var(--border-color); padding-top: 0.75rem; margin-top: 0.25rem; display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 800; color: var(--text-primary);">
+          <span>To Pay</span>
+          <span style="color: var(--action-primary);">₹{{ totals.final_total }}</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 1rem; font-size: 0.78rem; color: var(--text-muted); text-align: center;">
+        🔒 100% Secure Payment Simulation &bull; Instant Refund on Eligible Cancellation
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleMethodPanel(panelId) {
+  ['cardPanel', 'walletPanel', 'nbPanel', 'payLaterPanel'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (id === panelId) {
+      el.style.display = (el.style.display === 'none' || el.style.display === '') ? 'block' : 'none';
+    } else {
+      el.style.display = 'none';
+    }
+  });
+}
+
+function detectCardNetworkUI(val) {
+  const digits = val.replace(/\D/g, '');
+  const badge = document.getElementById('cardBrandBadge');
+  if (!badge) return;
+  let net = '';
+  if (digits.startsWith('4')) net = 'VISA';
+  else if (/^5[1-5]/.test(digits)) net = 'MASTERCARD';
+  else if (/^(60|65|81|82)/.test(digits)) net = 'RUPAY';
+  else if (/^(34|37)/.test(digits)) net = 'AMEX';
+
+  if (net) {
+    badge.style.display = 'inline-block';
+    badge.textContent = net;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+const countdownEl = document.getElementById('upiCountdownBadge');
+if (countdownEl) {
+  let remaining = 300;
+  setInterval(() => {
+    if (remaining > 0) {
+      remaining -= 1;
+      const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+      const s = String(remaining % 60).padStart(2, '0');
+      countdownEl.textContent = `⏱ ${m}:${s}`;
+    } else {
+      countdownEl.textContent = '⏱ Expired';
+    }
+  }, 1000);
+}
+</script>
+{% endblock %}

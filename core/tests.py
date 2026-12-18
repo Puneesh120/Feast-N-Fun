@@ -258,15 +258,15 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertTrue(len(resp_menu.data) > 0)
 
     def test_checkout_requires_payment_method_and_shows_online_gateway(self):
-        """Checkout must require COD vs Online selection and never auto-settle Online without showing payment page"""
+        """Checkout keeps cart safe until payment verified via Swiggy/Zomato payment sheet, and refunds on cancel"""
         self.client.force_login(self.customer)
         cart = CartService.get_or_create_cart(user=self.customer)
         CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=1)
 
-        # 1. GET checkout renders explicit Online vs COD options with neither pre-checked
+        # 1. GET checkout renders explicit Pay Online vs Cash on Delivery options with neither pre-checked
         resp_get = self.client.get(reverse('checkout'))
         self.assertEqual(resp_get.status_code, 200)
-        self.assertContains(resp_get, 'Online Payment')
+        self.assertContains(resp_get, 'Pay Online')
         self.assertContains(resp_get, 'Cash on Delivery')
         self.assertNotContains(resp_get, 'value="MOCK_GATEWAY" checked')
 
@@ -275,62 +275,71 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertEqual(resp_missing.status_code, 200)
         self.assertEqual(Order.objects.count(), 0)
 
-        # 3. POST with Online (MOCK_GATEWAY) redirects to payment gateway & leaves status PENDING
+        # 3. POST with Online (MOCK_GATEWAY) redirects to /checkout/payment/ and keeps Cart intact (0 orders yet!)
         resp_online = self.client.post(reverse('checkout'), {
             'address_id': self.address.id,
             'payment_method': Payment.Method.MOCK_GATEWAY,
         })
-        self.assertEqual(Order.objects.count(), 1)
-        order = Order.objects.first()
-        self.assertRedirects(resp_online, reverse('payment_checkout', kwargs={'order_id': order.id}))
-        self.assertEqual(order.payment.status, Payment.Status.PENDING)
+        self.assertRedirects(resp_online, reverse('checkout_payment'))
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertTrue(cart.items.exists())
 
-        # GET payment page shows scannable UPI QR SVG
-        resp_pay_page = self.client.get(reverse('payment_checkout', kwargs={'order_id': order.id}))
-        self.assertEqual(resp_pay_page.status_code, 200)
-        self.assertContains(resp_pay_page, 'aria-label="UPI Payment QR Code"')
+        # GET payment sheet shows UPI QR, Cards, Wallets, NetBanking, Pay Later, and COD
+        resp_sheet = self.client.get(reverse('checkout_payment'))
+        self.assertEqual(resp_sheet.status_code, 200)
+        self.assertContains(resp_sheet, 'aria-label="UPI Payment QR Code"')
+        self.assertContains(resp_sheet, 'Credit &amp; Debit Cards')
+        self.assertContains(resp_sheet, 'Wallets')
+        self.assertContains(resp_sheet, 'NetBanking')
+        self.assertContains(resp_sheet, 'Pay Later')
 
-        # 4. Initiating UPI Scan & Pay shows QR screen and MUST keep payment PENDING (no premature settlement)
-        resp_upi_qr = self.client.post(reverse('payment_checkout', kwargs={'order_id': order.id}), {
-            'action': 'start_upi_scan',
-            'upi_mode': 'QR',
+        # 4. Initiating UPI QR Scan shows large QR screen and STILL keeps 0 orders & cart intact
+        resp_upi_qr = self.client.post(reverse('checkout_payment'), {
+            'action': 'start_upi_qr',
+            'upi_app': 'Google Pay',
         })
         self.assertEqual(resp_upi_qr.status_code, 302)
-        self.assertIn('step=upi_scan', resp_upi_qr.url)
-        order.payment.refresh_from_db()
-        self.assertEqual(order.payment.status, Payment.Status.PENDING)
-        self.assertEqual(order.payment.payment_method, Payment.Method.UPI)
+        self.assertIn('step=upi_qr', resp_upi_qr.url)
+        self.assertEqual(Order.objects.count(), 0)
 
         resp_qr_screen = self.client.get(resp_upi_qr.url)
         self.assertEqual(resp_qr_screen.status_code, 200)
-        self.assertContains(resp_qr_screen, 'Scan QR Code to Pay')
+        self.assertContains(resp_qr_screen, 'Scan QR with Google Pay')
         self.assertContains(resp_qr_screen, 'aria-label="UPI Payment QR Code"')
 
-        # 5. Simulate failed payment, then confirm after scanning QR
-        resp_fail = self.client.post(reverse('payment_checkout', kwargs={'order_id': order.id}), {
-            'action': 'fail_payment',
+        # 5. Simulate failure preserves cart; then confirm UPI QR creates order with COMPLETED payment
+        resp_fail = self.client.post(reverse('checkout_payment'), {
+            'action': 'simulate_failure',
         })
         self.assertEqual(resp_fail.status_code, 200)
-        order.payment.refresh_from_db()
-        self.assertEqual(order.payment.status, Payment.Status.FAILED)
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertTrue(cart.items.exists())
 
-        resp_pay = self.client.post(reverse('payment_checkout', kwargs={'order_id': order.id}), {
-            'action': 'confirm_upi_payment',
-            'upi_id': 'alice@okicici',
+        resp_confirm = self.client.post(reverse('checkout_payment'), {
+            'action': 'confirm_upi_qr',
             'upi_utr': '435219804312',
         })
-        self.assertRedirects(resp_pay, reverse('order_tracking', kwargs={'order_id': order.id}))
-        order.payment.refresh_from_db()
+        self.assertEqual(Order.objects.count(), 1)
+        order = Order.objects.first()
+        self.assertRedirects(resp_confirm, reverse('order_tracking', kwargs={'order_id': order.id}))
         self.assertEqual(order.payment.status, Payment.Status.COMPLETED)
         self.assertEqual(order.payment.payment_method, Payment.Method.UPI)
+        self.assertIn('435219804312', order.payment.instrument_detail)
+        self.assertFalse(cart.items.exists())
 
-    def test_checkout_cod_and_switch_to_cod(self):
-        """Test Cash on Delivery checkout and switching an unpaid online order to COD"""
+        # 6. Cancelling a settled online order triggers automatic refund
+        OrderService.transition_order_status(order, Order.Status.CANCELLED, self.customer, notes="Changed mind")
+        order.payment.refresh_from_db()
+        self.assertEqual(order.payment.status, Payment.Status.REFUNDED)
+        self.assertEqual(order.payment.refunds.count(), 1)
+
+    def test_checkout_cod_and_order_payment_switch_to_cod(self):
+        """Test Cash on Delivery checkout, Card 3DS OTP checkout, and switching a pending order to COD"""
         self.client.force_login(self.customer)
         cart = CartService.get_or_create_cart(user=self.customer)
         CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=1)
 
-        # Checkout directly with COD
+        # 1. Checkout directly with COD
         resp_cod = self.client.post(reverse('checkout'), {
             'address_id': self.address.id,
             'payment_method': Payment.Method.COD,
@@ -340,18 +349,47 @@ class SavorlyCorePlatformTests(TestCase):
         self.assertEqual(order_cod.payment.payment_method, Payment.Method.COD)
         self.assertEqual(order_cod.payment.status, Payment.Status.PENDING)
 
-        # Switch another online pending order to COD on payment screen
+        # 2. Card 3DS OTP flow via /checkout/payment/
         cart.refresh_from_db()
         CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=1)
         self.client.post(reverse('checkout'), {
             'address_id': self.address.id,
             'payment_method': Payment.Method.MOCK_GATEWAY,
         })
-        order_switched = Order.objects.exclude(id=order_cod.id).first()
-        resp_switch = self.client.post(reverse('payment_checkout', kwargs={'order_id': order_switched.id}), {
+        resp_card = self.client.post(reverse('checkout_payment'), {
+            'action': 'start_card_otp',
+            'card_number': '4242 4242 4242 4242',
+            'card_expiry': '12/29',
+            'card_cvv': '123',
+        })
+        self.assertEqual(resp_card.status_code, 302)
+        self.assertIn('step=card_otp', resp_card.url)
+        self.assertEqual(Order.objects.count(), 1)  # Still not placed before OTP!
+
+        resp_otp = self.client.post(reverse('checkout_payment'), {
+            'action': 'confirm_card_otp',
+            'otp_code': '123456',
+        })
+        self.assertEqual(Order.objects.count(), 2)
+        order_card = Order.objects.exclude(id=order_cod.id).first()
+        self.assertRedirects(resp_otp, reverse('order_tracking', kwargs={'order_id': order_card.id}))
+        self.assertEqual(order_card.payment.payment_method, Payment.Method.CARD)
+        self.assertEqual(order_card.payment.status, Payment.Status.COMPLETED)
+        self.assertEqual(order_card.payment.instrument_detail, 'Visa •••• 4242')
+
+        # 3. Legacy /orders/<id>/pay/ switching a pending online order to COD
+        cart.refresh_from_db()
+        CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=1)
+        order_pending = OrderService.create_order_from_cart(
+            cart=cart,
+            customer=self.customer,
+            address_obj=self.address,
+            payment_method=Payment.Method.MOCK_GATEWAY,
+        )
+        resp_switch = self.client.post(reverse('payment_checkout', kwargs={'order_id': order_pending.id}), {
             'action': 'switch_to_cod',
         })
-        self.assertRedirects(resp_switch, reverse('order_tracking', kwargs={'order_id': order_switched.id}))
-        order_switched.payment.refresh_from_db()
-        self.assertEqual(order_switched.payment.payment_method, Payment.Method.COD)
-        self.assertEqual(order_switched.payment.status, Payment.Status.PENDING)
+        self.assertRedirects(resp_switch, reverse('order_tracking', kwargs={'order_id': order_pending.id}))
+        order_pending.payment.refresh_from_db()
+        self.assertEqual(order_pending.payment.payment_method, Payment.Method.COD)
+        self.assertEqual(order_pending.payment.status, Payment.Status.PENDING)

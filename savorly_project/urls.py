@@ -36,6 +36,7 @@ urlpatterns = [
     path('cart/coupon/remove/', cart_views.remove_coupon_view, name='remove_coupon'),
     path('cart/clear/', cart_views.clear_cart_view, name='clear_cart'),
     path('checkout/', cart_views.checkout_view, name='checkout'),
+    path('checkout/payment/', payment_views.checkout_payment_sheet_view, name='checkout_payment'),
 
     # 3. Orders & Real-time Tracking
     path('orders/<int:order_id>/pay/', payment_views.payment_checkout_view, name='payment_checkout'),

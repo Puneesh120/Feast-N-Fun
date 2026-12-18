@@ -29,12 +29,16 @@ class PaymentService:
 
     @classmethod
     @transaction.atomic
-    def process_mock_payment_success(cls, payment, mock_card_last4="4242", channel="ONLINE"):
+    def process_mock_payment_success(cls, payment, mock_card_last4="4242", channel="ONLINE", instrument_detail=""):
         """
         Processes simulated online payment settlement with idempotency verification.
         """
         if payment.status == Payment.Status.COMPLETED:
             return payment  # Idempotent return
+
+        if instrument_detail:
+            payment.instrument_detail = instrument_detail
+            payment.save(update_fields=['instrument_detail', 'updated_at'])
 
         mock_gateway_id = f"mock_pay_{uuid.uuid4().hex[:12]}"
         mock_signature = hmac.new(
@@ -48,7 +52,7 @@ class PaymentService:
         PaymentEvent.objects.create(
             payment=payment,
             event_type="PAYMENT_AUTHORIZED_AND_CAPTURED",
-            raw_payload=f'{{"gateway_id": "{mock_gateway_id}", "channel": "{channel}", "card_last4": "{mock_card_last4}", "amount": "{payment.amount}"}}'
+            raw_payload=f'{{"gateway_id": "{mock_gateway_id}", "channel": "{channel}", "instrument": "{instrument_detail}", "card_last4": "{mock_card_last4}", "amount": "{payment.amount}"}}'
         )
 
         return payment

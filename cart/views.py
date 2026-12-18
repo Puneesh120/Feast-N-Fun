@@ -153,8 +153,11 @@ def checkout_view(request):
         messages.warning(request, "Your cart is empty. Please add items before checking out.")
         return redirect('restaurant_list')
 
+    from decimal import Decimal
     totals = CartService.calculate_totals(cart)
     addresses = request.user.saved_addresses.all()
+    cod_max_limit = Decimal('5000.00')
+    cod_eligible = totals['final_total'] <= cod_max_limit
 
     if request.method == 'POST':
         address_id = request.POST.get('address_id')
@@ -166,14 +169,20 @@ def checkout_view(request):
             Payment.Method.MOCK_GATEWAY,
             Payment.Method.UPI,
             Payment.Method.CARD,
+            Payment.Method.WALLET,
+            Payment.Method.NETBANKING,
+            Payment.Method.PAY_LATER,
+            'ONLINE',
         }
         if payment_method not in allowed_methods:
-            messages.error(request, "Please choose either Online Payment or Cash on Delivery before placing your order.")
+            messages.error(request, "Please choose either Online Payment or Cash on Delivery before continuing.")
             return render(request, 'cart/checkout.html', {
                 'cart': cart,
                 'totals': totals,
                 'addresses': addresses,
                 'payment_methods': Payment.Method.choices,
+                'cod_eligible': cod_eligible,
+                'cod_max_limit': cod_max_limit,
             })
 
         # Handle address selection or on-the-fly creation
@@ -202,33 +211,60 @@ def checkout_view(request):
         else:
             address_obj = get_object_or_404(SavedAddress, id=address_id, user=request.user)
 
-        try:
-            order = OrderService.create_order_from_cart(
-                cart=cart,
-                customer=request.user,
-                address_obj=address_obj,
-                payment_method=payment_method,
-                customer_notes=customer_notes
-            )
-
-            if payment_method == Payment.Method.COD:
+        if payment_method == Payment.Method.COD:
+            if not cod_eligible:
+                messages.error(
+                    request,
+                    f"Cash on Delivery is available only for orders up to ₹{cod_max_limit}. Please choose Online Payment."
+                )
+                return render(request, 'cart/checkout.html', {
+                    'cart': cart,
+                    'totals': totals,
+                    'addresses': addresses,
+                    'payment_methods': Payment.Method.choices,
+                    'cod_eligible': cod_eligible,
+                    'cod_max_limit': cod_max_limit,
+                })
+            try:
+                order = OrderService.create_order_from_cart(
+                    cart=cart,
+                    customer=request.user,
+                    address_obj=address_obj,
+                    payment_method=Payment.Method.COD,
+                    customer_notes=customer_notes
+                )
+                order.payment.instrument_detail = "Cash or Courier UPI QR at Doorstep"
+                order.payment.save(update_fields=['instrument_detail', 'updated_at'])
                 messages.success(
                     request,
                     f"Order {order.order_number} confirmed with Cash on Delivery! Pay ₹{order.final_total} when your order arrives."
                 )
                 return redirect('order_tracking', order_id=order.id)
+            except ValidationError as err:
+                messages.error(request, str(err))
+                return render(request, 'cart/checkout.html', {
+                    'cart': cart,
+                    'totals': totals,
+                    'addresses': addresses,
+                    'payment_methods': Payment.Method.choices,
+                    'cod_eligible': cod_eligible,
+                    'cod_max_limit': cod_max_limit,
+                })
 
-            # For Online Payment, send customer to the interactive Payment Gateway page instead of auto-settling
-            messages.info(request, f"Order {order.order_number} created! Complete your online payment of ₹{order.final_total} below.")
-            return redirect('payment_checkout', order_id=order.id)
-
-        except ValidationError as err:
-            messages.error(request, str(err))
+        # Cart-safe Online Payment flow: keep cart intact and do NOT notify kitchen until payment is verified!
+        request.session['pending_checkout'] = {
+            'address_id': address_obj.id,
+            'customer_notes': customer_notes,
+        }
+        request.session.modified = True
+        return redirect('checkout_payment')
 
     context = {
         'cart': cart,
         'totals': totals,
         'addresses': addresses,
         'payment_methods': Payment.Method.choices,
+        'cod_eligible': cod_eligible,
+        'cod_max_limit': cod_max_limit,
     }
     return render(request, 'cart/checkout.html', context)

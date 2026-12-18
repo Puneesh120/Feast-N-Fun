@@ -8,10 +8,13 @@ from orders.models import Order
 
 class Payment(TimeStampedModel):
     class Method(models.TextChoices):
-        COD = 'COD', 'Cash on Delivery'
+        COD = 'COD', 'Cash on Delivery (COD)'
+        UPI = 'UPI', 'UPI (GPay / PhonePe / Paytm / QR)'
         CARD = 'CARD', 'Credit / Debit Card'
-        UPI = 'UPI', 'UPI / Instant Bank Pay'
-        MOCK_GATEWAY = 'MOCK_GATEWAY', 'Feast N Fun Mock Payment Gateway'
+        WALLET = 'WALLET', 'Digital Wallet (Amazon Pay / Paytm)'
+        NETBANKING = 'NETBANKING', 'NetBanking'
+        PAY_LATER = 'PAY_LATER', 'Pay Later (Simpl / LazyPay)'
+        MOCK_GATEWAY = 'MOCK_GATEWAY', 'Feast N Fun Online Gateway'
 
     class Status(models.TextChoices):
         PENDING = 'PENDING', 'Payment Pending'
@@ -23,7 +26,8 @@ class Payment(TimeStampedModel):
     payment_method = models.CharField(max_length=20, choices=Method.choices, default=Method.MOCK_GATEWAY)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
     amount = models.DecimalField(max_digits=10, decimal_places=2)
-    currency = models.CharField(max_length=5, default='USD')
+    currency = models.CharField(max_length=5, default='INR')
+    instrument_detail = models.CharField(max_length=120, blank=True, help_text="Masked instrument label e.g. UPI • alice@okicici or Visa •••• 4242")
     
     transaction_reference = models.CharField(max_length=64, unique=True, db_index=True)
     gateway_payment_id = models.CharField(max_length=100, blank=True)
@@ -52,7 +56,7 @@ class Payment(TimeStampedModel):
         self.save(update_fields=['status', 'error_message', 'updated_at'])
 
     def __str__(self):
-        return f"{self.transaction_reference} - {self.get_payment_method_display()} - ${self.amount} ({self.status})"
+        return f"{self.transaction_reference} - {self.get_payment_method_display()} - ₹{self.amount} ({self.status})"
 
 
 class PaymentEvent(TimeStampedModel):
@@ -83,4 +87,4 @@ class Refund(TimeStampedModel):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"Refund {self.refund_reference}: ${self.amount} ({self.status})"
+        return f"Refund {self.refund_reference}: ₹{self.amount} ({self.status})"
