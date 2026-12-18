@@ -5,9 +5,10 @@ Savorly - Premium Food Delivery Platform
 
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
 
 from discovery import views as discovery_views
@@ -94,6 +95,7 @@ urlpatterns = [
     path('admin-portal/partners/<int:profile_id>/toggle-approval/', core_views.admin_toggle_partner_approval, name='admin_toggle_partner_approval'),
     path('admin-portal/restaurants/<int:restaurant_id>/update/', core_views.admin_update_restaurant, name='admin_update_restaurant'),
     path('api/set-location/', core_views.api_set_location, name='api_set_location'),
+    path('health/', core_views.health_check_view, name='health_check'),
 
     # 9. REST API Version 1
     path('api/v1/', include('core.api_urls')),
@@ -106,3 +108,7 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+elif getattr(settings, 'SERVE_MEDIA_IN_APP', True):
+    urlpatterns += [
+        re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    ]

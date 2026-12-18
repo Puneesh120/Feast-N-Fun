@@ -1,0 +1,27 @@
+databases:
+  - name: feastnfun-db
+    plan: free
+    databaseName: feastnfun
+    user: feastnfun
+
+services:
+  - type: web
+    name: feast-n-fun
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn savorly_project.wsgi:application --bind 0.0.0.0:$PORT --workers 2"
+    healthCheckPath: "/health/"
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: SERVE_MEDIA_IN_APP
+        value: "True"
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: feastnfun-db
+          property: connectionString

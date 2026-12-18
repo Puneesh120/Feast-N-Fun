@@ -150,6 +150,10 @@ import json
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
+def health_check_view(request):
+    return JsonResponse({'status': 'ok', 'service': 'Feast N Fun'})
+
+
 @csrf_exempt
 def api_set_location(request):
     """

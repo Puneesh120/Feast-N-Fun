@@ -2,8 +2,10 @@ venv/
 *.pyc
 __pycache__/
 db.sqlite3
-media/
 staticfiles/
 .env
 .DS_Store
 *.log
+media/avatars/
+media/proof_of_delivery/
+media/cuisines/

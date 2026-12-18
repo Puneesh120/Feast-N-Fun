@@ -710,3 +710,7 @@ class SavorlyCorePlatformTests(TestCase):
         s_data = resp_search.json()
         self.assertTrue(len(s_data['dishes']) > 0)
         self.assertEqual(s_data['dishes'][0]['restaurant_slug'], self.restaurant.slug)
+
+        resp_health = self.client.get(reverse('health_check'))
+        self.assertEqual(resp_health.status_code, 200)
+        self.assertEqual(resp_health.json()['status'], 'ok')
