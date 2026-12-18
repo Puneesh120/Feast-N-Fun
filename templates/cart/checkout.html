@@ -11,7 +11,7 @@
     <p>Complete your delivery address and payment details below.</p>
   </div>
 
-  <form action="{% url 'checkout' %}" method="POST">
+  <form action="{% url 'checkout' %}" method="POST" id="checkoutForm" onsubmit="return validateCheckoutSubmission(event)">
     {% csrf_token %}
 
     <div style="display: grid; grid-template-columns: 1fr 380px; gap: var(--space-2xl); align-items: start;">
@@ -121,27 +121,44 @@
         </div>
 
         <!-- Step 2: Payment Method -->
-        <div class="card" style="background-color: var(--bg-card);">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
-            <h3 style="font-size: 1.2rem;">2. Payment Method</h3>
+        <div class="card" id="paymentMethodCard" style="background-color: var(--bg-card); border: 2px solid var(--border-color); transition: border-color 0.2s ease, box-shadow 0.2s ease;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+            <div>
+              <h3 style="font-size: 1.2rem; margin-bottom: 2px;">2. Choose Payment Method</h3>
+              <span style="font-size: 0.85rem; color: var(--text-secondary);">Select whether you want to pay online or with cash on delivery</span>
+            </div>
             <span class="badge badge-primary">Step 2 of 2</span>
           </div>
 
-          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-            <label style="display: flex; align-items: center; gap: 12px; padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; background: var(--bg-surface);">
-              <input type="radio" name="payment_method" value="MOCK_GATEWAY" checked>
-              <div>
-                <strong style="color: var(--action-primary);">⚡ UPI / Cards / NetBanking (Mock Payment Gateway)</strong>
-                <p style="font-size: 0.85rem; margin-top: 0.2rem;">Instant settlement via Google Pay, PhonePe, Paytm, or Credit/Debit Cards.</p>
+          <div id="paymentChoiceError" style="display: none; background: var(--status-error-bg); color: var(--status-error); border: 1px solid #FECDD3; border-radius: var(--radius-sm); padding: 0.65rem 0.9rem; margin-bottom: 1rem; font-size: 0.875rem; font-weight: 600;">
+            ⚠️ Please choose either Online Payment or Cash on Delivery before continuing.
+          </div>
+
+          <div class="grid-2" style="gap: 1rem;">
+            <label id="cardOptionOnline" onclick="selectPaymentChoice('MOCK_GATEWAY')" style="display: flex; flex-direction: column; gap: 8px; padding: 1.15rem; border: 2px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; background: var(--bg-surface); transition: all 0.15s ease;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <input type="radio" name="payment_method" id="radioOnline" value="MOCK_GATEWAY" required onchange="selectPaymentChoice('MOCK_GATEWAY')">
+                  <strong style="color: var(--text-primary); font-size: 1rem;">🌐 Online Payment</strong>
+                </div>
+                <span class="badge badge-primary" style="font-size: 0.7rem;">UPI / Card</span>
               </div>
+              <p style="font-size: 0.84rem; margin: 0; color: var(--text-secondary);">
+                Pay via Google Pay, PhonePe, Paytm, Credit/Debit Card, or NetBanking on the next payment screen.
+              </p>
             </label>
 
-            <label style="display: flex; align-items: center; gap: 12px; padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; background: var(--bg-surface);">
-              <input type="radio" name="payment_method" value="COD">
-              <div>
-                <strong>💵 Cash on Delivery (COD)</strong>
-                <p style="font-size: 0.85rem; margin-top: 0.2rem;">Pay in cash or UPI QR code directly to the courier partner upon arrival.</p>
+            <label id="cardOptionCod" onclick="selectPaymentChoice('COD')" style="display: flex; flex-direction: column; gap: 8px; padding: 1.15rem; border: 2px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; background: var(--bg-surface); transition: all 0.15s ease;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <input type="radio" name="payment_method" id="radioCod" value="COD" required onchange="selectPaymentChoice('COD')">
+                  <strong style="color: var(--text-primary); font-size: 1rem;">💵 Cash on Delivery</strong>
+                </div>
+                <span class="badge badge-veg" style="font-size: 0.7rem;">Pay at Door</span>
               </div>
+              <p style="font-size: 0.84rem; margin: 0; color: var(--text-secondary);">
+                Pay in cash or scan courier UPI QR code directly when your order is delivered.
+              </p>
             </label>
           </div>
         </div>
@@ -204,8 +221,26 @@
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1.25rem;">
-            Confirm &amp; Place Order &rarr;
+          <!-- Quick Payment Mode Selector / Indicator inside Summary -->
+          <div style="margin-top: 1.25rem; padding: 0.85rem; border-radius: var(--radius-sm); background: var(--bg-secondary); border: 1px solid var(--border-color);">
+            <span style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.5rem;">
+              Payment Option (Required)
+            </span>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+              <button type="button" id="summaryBtnOnline" onclick="selectPaymentChoice('MOCK_GATEWAY')" class="btn btn-outline btn-sm" style="width: 100%; font-size: 0.8rem; border-radius: var(--radius-sm); background: var(--bg-surface);">
+                🌐 Online
+              </button>
+              <button type="button" id="summaryBtnCod" onclick="selectPaymentChoice('COD')" class="btn btn-outline btn-sm" style="width: 100%; font-size: 0.8rem; border-radius: var(--radius-sm); background: var(--bg-surface);">
+                💵 Cash (COD)
+              </button>
+            </div>
+            <div id="summaryPaymentStatus" style="font-size: 0.8rem; color: var(--status-warning); font-weight: 600; margin-top: 0.5rem;">
+              Select Online Payment or Cash on Delivery
+            </div>
+          </div>
+
+          <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+            Choose Payment Option to Continue &rarr;
           </button>
         </div>
       </div>
@@ -262,6 +297,101 @@ function fillAddressFromDetectedLocation(showNotice = true) {
       noticeEl.style.display = 'none';
     }, 4000);
   }
+}
+
+function selectPaymentChoice(method) {
+  const radioOnline = document.getElementById('radioOnline');
+  const radioCod = document.getElementById('radioCod');
+  const cardOnline = document.getElementById('cardOptionOnline');
+  const cardCod = document.getElementById('cardOptionCod');
+  const sumBtnOnline = document.getElementById('summaryBtnOnline');
+  const sumBtnCod = document.getElementById('summaryBtnCod');
+  const sumStatus = document.getElementById('summaryPaymentStatus');
+  const submitBtn = document.getElementById('checkoutSubmitBtn');
+  const errEl = document.getElementById('paymentChoiceError');
+  const paymentCard = document.getElementById('paymentMethodCard');
+
+  if (errEl) errEl.style.display = 'none';
+  if (paymentCard) {
+    paymentCard.style.borderColor = 'var(--border-color)';
+    paymentCard.style.boxShadow = 'none';
+  }
+
+  if (method === 'MOCK_GATEWAY') {
+    if (radioOnline) radioOnline.checked = true;
+    if (cardOnline) {
+      cardOnline.style.borderColor = 'var(--action-primary)';
+      cardOnline.style.background = 'var(--action-light)';
+    }
+    if (cardCod) {
+      cardCod.style.borderColor = 'var(--border-color)';
+      cardCod.style.background = 'var(--bg-surface)';
+    }
+    if (sumBtnOnline) {
+      sumBtnOnline.style.borderColor = 'var(--action-primary)';
+      sumBtnOnline.style.background = 'var(--action-light)';
+      sumBtnOnline.style.color = 'var(--action-primary)';
+    }
+    if (sumBtnCod) {
+      sumBtnCod.style.borderColor = 'var(--border-color)';
+      sumBtnCod.style.background = 'var(--bg-surface)';
+      sumBtnCod.style.color = 'var(--text-primary)';
+    }
+    if (sumStatus) {
+      sumStatus.style.color = 'var(--action-primary)';
+      sumStatus.textContent = '✓ Online Payment selected (opens payment screen next)';
+    }
+    if (submitBtn) {
+      submitBtn.innerHTML = 'Proceed to Online Payment (₹{{ totals.final_total }}) &rarr;';
+    }
+  } else if (method === 'COD') {
+    if (radioCod) radioCod.checked = true;
+    if (cardCod) {
+      cardCod.style.borderColor = 'var(--status-success)';
+      cardCod.style.background = 'var(--status-success-bg)';
+    }
+    if (cardOnline) {
+      cardOnline.style.borderColor = 'var(--border-color)';
+      cardOnline.style.background = 'var(--bg-surface)';
+    }
+    if (sumBtnCod) {
+      sumBtnCod.style.borderColor = 'var(--status-success)';
+      sumBtnCod.style.background = 'var(--status-success-bg)';
+      sumBtnCod.style.color = 'var(--status-success)';
+    }
+    if (sumBtnOnline) {
+      sumBtnOnline.style.borderColor = 'var(--border-color)';
+      sumBtnOnline.style.background = 'var(--bg-surface)';
+      sumBtnOnline.style.color = 'var(--text-primary)';
+    }
+    if (sumStatus) {
+      sumStatus.style.color = 'var(--status-success)';
+      sumStatus.textContent = '✓ Cash on Delivery selected (pay ₹{{ totals.final_total }} at door)';
+    }
+    if (submitBtn) {
+      submitBtn.innerHTML = 'Place COD Order (Pay ₹{{ totals.final_total }} on Delivery) &rarr;';
+    }
+  }
+}
+
+function validateCheckoutSubmission(event) {
+  const selected = document.querySelector('input[name="payment_method"]:checked');
+  if (!selected) {
+    event.preventDefault();
+    const errEl = document.getElementById('paymentChoiceError');
+    const paymentCard = document.getElementById('paymentMethodCard');
+    if (errEl) errEl.style.display = 'block';
+    if (paymentCard) {
+      paymentCard.style.borderColor = 'var(--status-error)';
+      paymentCard.style.boxShadow = '0 0 0 4px rgba(225, 29, 72, 0.12)';
+      paymentCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (typeof showSavorlyToast === 'function') {
+      showSavorlyToast('Select Payment Method', 'Choose Online Payment or Cash on Delivery to continue.');
+    }
+    return false;
+  }
+  return true;
 }
 
 function deliverToSelectedHub() {

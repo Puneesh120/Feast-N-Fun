@@ -29,7 +29,7 @@ class PaymentService:
 
     @classmethod
     @transaction.atomic
-    def process_mock_payment_success(cls, payment, mock_card_last4="4242"):
+    def process_mock_payment_success(cls, payment, mock_card_last4="4242", channel="ONLINE"):
         """
         Processes simulated online payment settlement with idempotency verification.
         """
@@ -48,7 +48,29 @@ class PaymentService:
         PaymentEvent.objects.create(
             payment=payment,
             event_type="PAYMENT_AUTHORIZED_AND_CAPTURED",
-            raw_payload=f'{{"gateway_id": "{mock_gateway_id}", "card_last4": "{mock_card_last4}", "amount": "{payment.amount}"}}'
+            raw_payload=f'{{"gateway_id": "{mock_gateway_id}", "channel": "{channel}", "card_last4": "{mock_card_last4}", "amount": "{payment.amount}"}}'
+        )
+
+        return payment
+
+    @classmethod
+    @transaction.atomic
+    def switch_to_cod(cls, payment):
+        """
+        Converts an unsettled online payment into Cash on Delivery.
+        """
+        if payment.status == Payment.Status.COMPLETED:
+            raise ValidationError("Completed payments cannot be switched to Cash on Delivery.")
+
+        payment.payment_method = Payment.Method.COD
+        payment.status = Payment.Status.PENDING
+        payment.error_message = ""
+        payment.save(update_fields=['payment_method', 'status', 'error_message', 'updated_at'])
+
+        PaymentEvent.objects.create(
+            payment=payment,
+            event_type="SWITCHED_TO_COD",
+            raw_payload=f'{{"amount": "{payment.amount}"}}'
         )
 
         return payment

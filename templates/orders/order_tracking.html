@@ -74,6 +74,31 @@
     </div>
   </div>
 
+  <!-- Pending / Failed Online Payment Action Banner -->
+  {% if order.payment and order.status != 'CANCELLED' and order.status != 'REJECTED' %}
+    {% if order.payment.status == 'FAILED' %}
+      <div class="alert alert-error" style="margin-bottom: var(--space-xl); padding: 1.15rem 1.35rem;">
+        <div>
+          <strong>❌ Payment Failed</strong>
+          <div style="font-size: 0.875rem; margin-top: 2px;">{{ order.payment.error_message|default:"Your online payment could not be completed." }}</div>
+        </div>
+        <a href="{% url 'payment_checkout' order.id %}" class="btn btn-primary btn-sm">
+          Retry Payment / Switch to COD &rarr;
+        </a>
+      </div>
+    {% elif order.payment.status == 'PENDING' and order.payment.payment_method != 'COD' %}
+      <div class="alert alert-warning" style="margin-bottom: var(--space-xl); padding: 1.15rem 1.35rem;">
+        <div>
+          <strong>⏳ Online Payment Pending (₹{{ order.final_total }})</strong>
+          <div style="font-size: 0.875rem; margin-top: 2px;">Complete your online payment or switch to Cash on Delivery.</div>
+        </div>
+        <a href="{% url 'payment_checkout' order.id %}" class="btn btn-primary btn-sm">
+          Complete Payment Now &rarr;
+        </a>
+      </div>
+    {% endif %}
+  {% endif %}
+
   <!-- Prominent Destination Delivery Address Banner (Swiggy / Zomato style) -->
   <div class="card" style="margin-bottom: var(--space-2xl); background-color: var(--bg-card); border-left: 4px solid var(--action-primary); box-shadow: 0 4px 16px rgba(0,0,0,0.04);">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.25rem;">
@@ -244,13 +269,24 @@
         </div>
 
         <div style="margin-bottom: 1.25rem; border-top: 1px solid var(--border-light); padding-top: 1rem;">
-          <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; display: block;">Settlement Status</span>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-            <span>{{ order.payment.get_payment_method_display|default:"Mock Online Payment" }}</span>
-            <span class="badge {% if order.payment.status == 'COMPLETED' %}badge-veg{% else %}badge-warning{% endif %}">
-              {{ order.payment.get_status_display|default:"Settled" }}
-            </span>
+          <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; display: block;">Payment &amp; Settlement</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; gap: 8px; flex-wrap: wrap;">
+            <strong style="font-size: 0.92rem; color: var(--text-primary);">{{ order.payment.get_payment_method_display|default:"Online Payment" }}</strong>
+            {% if order.payment.status == 'COMPLETED' %}
+              <span class="badge badge-veg">✓ Payment Settled</span>
+            {% elif order.payment.status == 'FAILED' %}
+              <span class="badge badge-nonveg">✕ Payment Failed</span>
+            {% elif order.payment.payment_method == 'COD' %}
+              <span class="badge badge-warning">💵 Pay on Delivery</span>
+            {% else %}
+              <span class="badge badge-warning">⏳ Payment Pending</span>
+            {% endif %}
           </div>
+          {% if order.payment and order.payment.status != 'COMPLETED' and order.payment.payment_method != 'COD' and order.status != 'CANCELLED' and order.status != 'REJECTED' %}
+            <a href="{% url 'payment_checkout' order.id %}" class="btn btn-primary btn-sm" style="width: 100%; margin-top: 0.75rem;">
+              Pay ₹{{ order.final_total }} or Switch to COD &rarr;
+            </a>
+          {% endif %}
         </div>
 
         <div style="border-top: 1px solid var(--border-color); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem;">
@@ -277,7 +313,15 @@
             </div>
           {% endif %}
           <div style="border-top: 2px solid var(--border-color); padding-top: 0.75rem; display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 800; color: var(--text-primary);">
-            <span>Total Paid</span>
+            <span>
+              {% if order.payment.status == 'COMPLETED' %}
+                Total Paid
+              {% elif order.payment.payment_method == 'COD' %}
+                Due on Delivery
+              {% else %}
+                Amount Payable
+              {% endif %}
+            </span>
             <span style="color: var(--action-primary);">₹{{ order.final_total }}</span>
           </div>
         </div>

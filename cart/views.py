@@ -158,8 +158,23 @@ def checkout_view(request):
 
     if request.method == 'POST':
         address_id = request.POST.get('address_id')
-        payment_method = request.POST.get('payment_method', Payment.Method.MOCK_GATEWAY)
+        payment_method = request.POST.get('payment_method', '').strip()
         customer_notes = request.POST.get('customer_notes', '').strip()
+
+        allowed_methods = {
+            Payment.Method.COD,
+            Payment.Method.MOCK_GATEWAY,
+            Payment.Method.UPI,
+            Payment.Method.CARD,
+        }
+        if payment_method not in allowed_methods:
+            messages.error(request, "Please choose either Online Payment or Cash on Delivery before placing your order.")
+            return render(request, 'cart/checkout.html', {
+                'cart': cart,
+                'totals': totals,
+                'addresses': addresses,
+                'payment_methods': Payment.Method.choices,
+            })
 
         # Handle address selection or on-the-fly creation
         address_obj = None
@@ -168,7 +183,7 @@ def checkout_view(request):
             phone = request.POST.get('phone_number')
             street = request.POST.get('street_address')
             landmark = request.POST.get('landmark', '')
-            city = request.POST.get('city', 'Metropolis')
+            city = request.POST.get('city', 'Bengaluru')
             postal = request.POST.get('postal_code')
             instructions = request.POST.get('delivery_instructions', '')
 
@@ -196,12 +211,16 @@ def checkout_view(request):
                 customer_notes=customer_notes
             )
 
-            # If user selected Online Payment via Mock Gateway, settle payment
-            if payment_method == Payment.Method.MOCK_GATEWAY:
-                PaymentService.process_mock_payment_success(order.payment)
+            if payment_method == Payment.Method.COD:
+                messages.success(
+                    request,
+                    f"Order {order.order_number} confirmed with Cash on Delivery! Pay ₹{order.final_total} when your order arrives."
+                )
+                return redirect('order_tracking', order_id=order.id)
 
-            messages.success(request, f"Order {order.order_number} confirmed! Your meal is being prepared.")
-            return redirect('order_tracking', order_id=order.id)
+            # For Online Payment, send customer to the interactive Payment Gateway page instead of auto-settling
+            messages.info(request, f"Order {order.order_number} created! Complete your online payment of ₹{order.final_total} below.")
+            return redirect('payment_checkout', order_id=order.id)
 
         except ValidationError as err:
             messages.error(request, str(err))

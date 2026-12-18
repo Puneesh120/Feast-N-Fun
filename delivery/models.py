@@ -60,6 +60,9 @@ class DeliveryAssignment(TimeStampedModel):
         self.delivered_at = timezone.now()
         self.delivery_notes = notes
         self.save(update_fields=['status', 'delivered_at', 'delivery_notes', 'updated_at'])
+        # Settle Cash on Delivery payment upon successful doorstep collection
+        if hasattr(self.order, 'payment') and self.order.payment.payment_method == 'COD' and self.order.payment.status == 'PENDING':
+            self.order.payment.mark_completed(gateway_id="COD_COLLECTED_AT_DOOR")
         # Also sync order state
         self.order.transition_to(Order.Status.DELIVERED, user=self.partner, notes=notes or "Courier confirmed delivery")
 

@@ -34,7 +34,7 @@ def order_tracking_view(request, order_id):
 
     # Define stage sequence for step indicator
     stages = [
-        ('PLACED', 'Order Placed', 'Order received by Savorly'),
+        ('PLACED', 'Order Placed', 'Order received by Feast N Fun'),
         ('CONFIRMED', 'Confirmed', 'Kitchen accepted order'),
         ('PREPARING', 'In Kitchen', 'Food is being freshly prepared'),
         ('READY_FOR_PICKUP', 'Ready', 'Packed & waiting for courier'),
@@ -93,7 +93,7 @@ def cancel_order_view(request, order_id):
 
 @login_required
 def order_history_view(request):
-    orders = Order.objects.filter(customer=request.user).select_related('restaurant').order_by('-created_at')
+    orders = Order.objects.filter(customer=request.user).select_related('restaurant', 'payment').order_by('-created_at')
     return render(request, 'orders/order_history.html', {'orders': orders})
 
 

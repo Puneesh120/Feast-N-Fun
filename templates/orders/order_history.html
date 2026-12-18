@@ -24,6 +24,12 @@
             </div>
             <div style="font-size: 0.875rem; color: var(--text-secondary);">
               Order #{{ order.order_number }} &bull; {{ order.created_at|date:"M d, Y @ H:i" }} &bull; ₹{{ order.final_total }}
+              {% if order.payment %}
+                &bull; <strong>{{ order.payment.get_payment_method_display }}</strong>
+                <span class="badge {% if order.payment.status == 'COMPLETED' %}badge-veg{% elif order.payment.status == 'FAILED' %}badge-nonveg{% else %}badge-warning{% endif %}" style="margin-left: 4px; font-size: 0.7rem;">
+                  {% if order.payment.payment_method == 'COD' and order.payment.status == 'PENDING' %}Pay on Delivery{% else %}{{ order.payment.get_status_display }}{% endif %}
+                </span>
+              {% endif %}
             </div>
             <!-- Delivery Address Snippet -->
             <div style="font-size: 0.85rem; color: var(--text-primary); margin-top: 6px; display: flex; align-items: center; gap: 6px;">
@@ -38,6 +44,11 @@
           </div>
 
           <div style="display: flex; gap: 0.75rem;">
+            {% if order.payment and order.payment.status != 'COMPLETED' and order.payment.payment_method != 'COD' and order.status != 'CANCELLED' and order.status != 'REJECTED' %}
+              <a href="{% url 'payment_checkout' order.id %}" class="btn btn-primary btn-sm">
+                Pay Now &rarr;
+              </a>
+            {% endif %}
             <a href="{% url 'order_tracking' order.id %}" class="btn btn-primary btn-sm">
               Track Order &rarr;
             </a>

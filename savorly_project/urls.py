@@ -17,6 +17,7 @@ from restaurants import views as restaurant_views
 from delivery import views as delivery_views
 from core import views as core_views
 from reviews import views as review_views
+from payments import views as payment_views
 
 urlpatterns = [
     # Platform Operator Superuser Admin
@@ -37,6 +38,7 @@ urlpatterns = [
     path('checkout/', cart_views.checkout_view, name='checkout'),
 
     # 3. Orders & Real-time Tracking
+    path('orders/<int:order_id>/pay/', payment_views.payment_checkout_view, name='payment_checkout'),
     path('orders/<int:order_id>/track/', order_views.order_tracking_view, name='order_tracking'),
     path('orders/<int:order_id>/cancel/', order_views.cancel_order_view, name='cancel_order'),
     path('orders/history/', order_views.order_history_view, name='order_history'),

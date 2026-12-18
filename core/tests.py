@@ -256,3 +256,81 @@ class SavorlyCorePlatformTests(TestCase):
         resp_menu = self.client.get(reverse('api_restaurant_menu', kwargs={'pk': self.restaurant.id}))
         self.assertEqual(resp_menu.status_code, 200)
         self.assertTrue(len(resp_menu.data) > 0)
+
+    def test_checkout_requires_payment_method_and_shows_online_gateway(self):
+        """Checkout must require COD vs Online selection and never auto-settle Online without showing payment page"""
+        self.client.force_login(self.customer)
+        cart = CartService.get_or_create_cart(user=self.customer)
+        CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=1)
+
+        # 1. GET checkout renders explicit Online vs COD options with neither pre-checked
+        resp_get = self.client.get(reverse('checkout'))
+        self.assertEqual(resp_get.status_code, 200)
+        self.assertContains(resp_get, 'Online Payment')
+        self.assertContains(resp_get, 'Cash on Delivery')
+        self.assertNotContains(resp_get, 'value="MOCK_GATEWAY" checked')
+
+        # 2. POST without payment_method should NOT place an order
+        resp_missing = self.client.post(reverse('checkout'), {'address_id': self.address.id})
+        self.assertEqual(resp_missing.status_code, 200)
+        self.assertEqual(Order.objects.count(), 0)
+
+        # 3. POST with Online (MOCK_GATEWAY) redirects to payment gateway & leaves status PENDING
+        resp_online = self.client.post(reverse('checkout'), {
+            'address_id': self.address.id,
+            'payment_method': Payment.Method.MOCK_GATEWAY,
+        })
+        self.assertEqual(Order.objects.count(), 1)
+        order = Order.objects.first()
+        self.assertRedirects(resp_online, reverse('payment_checkout', kwargs={'order_id': order.id}))
+        self.assertEqual(order.payment.status, Payment.Status.PENDING)
+
+        # 4. Simulate failed payment, then complete via UPI on payment page
+        resp_fail = self.client.post(reverse('payment_checkout', kwargs={'order_id': order.id}), {
+            'action': 'fail_payment',
+        })
+        self.assertEqual(resp_fail.status_code, 200)
+        order.payment.refresh_from_db()
+        self.assertEqual(order.payment.status, Payment.Status.FAILED)
+
+        resp_pay = self.client.post(reverse('payment_checkout', kwargs={'order_id': order.id}), {
+            'action': 'pay_online',
+            'online_channel': 'UPI',
+            'upi_id': 'alice@okicici',
+        })
+        self.assertRedirects(resp_pay, reverse('order_tracking', kwargs={'order_id': order.id}))
+        order.payment.refresh_from_db()
+        self.assertEqual(order.payment.status, Payment.Status.COMPLETED)
+        self.assertEqual(order.payment.payment_method, Payment.Method.UPI)
+
+    def test_checkout_cod_and_switch_to_cod(self):
+        """Test Cash on Delivery checkout and switching an unpaid online order to COD"""
+        self.client.force_login(self.customer)
+        cart = CartService.get_or_create_cart(user=self.customer)
+        CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=1)
+
+        # Checkout directly with COD
+        resp_cod = self.client.post(reverse('checkout'), {
+            'address_id': self.address.id,
+            'payment_method': Payment.Method.COD,
+        })
+        order_cod = Order.objects.first()
+        self.assertRedirects(resp_cod, reverse('order_tracking', kwargs={'order_id': order_cod.id}))
+        self.assertEqual(order_cod.payment.payment_method, Payment.Method.COD)
+        self.assertEqual(order_cod.payment.status, Payment.Status.PENDING)
+
+        # Switch another online pending order to COD on payment screen
+        cart.refresh_from_db()
+        CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=1)
+        self.client.post(reverse('checkout'), {
+            'address_id': self.address.id,
+            'payment_method': Payment.Method.MOCK_GATEWAY,
+        })
+        order_switched = Order.objects.exclude(id=order_cod.id).first()
+        resp_switch = self.client.post(reverse('payment_checkout', kwargs={'order_id': order_switched.id}), {
+            'action': 'switch_to_cod',
+        })
+        self.assertRedirects(resp_switch, reverse('order_tracking', kwargs={'order_id': order_switched.id}))
+        order_switched.payment.refresh_from_db()
+        self.assertEqual(order_switched.payment.payment_method, Payment.Method.COD)
+        self.assertEqual(order_switched.payment.status, Payment.Status.PENDING)

@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Complete Payment — Order #{{ order.order_number }} | Feast N Fun{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: var(--space-2xl); padding-bottom: var(--space-3xl); max-width: 1000px;">
+
+  <!-- Header -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: var(--space-xl);">
+    <div>
+      <span class="badge badge-primary" style="margin-bottom: 0.4rem;">SECURE ONLINE CHECKOUT</span>
+      <h1 style="font-size: 2.15rem; margin-bottom: 0.25rem;">Complete Your Payment</h1>
+      <p style="font-size: 0.95rem;">
+        Order <strong>#{{ order.order_number }}</strong> &bull; {{ order.restaurant.name }}
+      </p>
+    </div>
+
+    <div style="text-align: right;">
+      <span style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Current Payment Status</span>
+      {% if payment.status == 'FAILED' %}
+        <span class="badge badge-nonveg" style="font-size: 0.85rem; padding: 0.35rem 0.85rem; margin-top: 4px;">
+          ✕ Payment Failed
+        </span>
+      {% else %}
+        <span class="badge badge-warning" style="font-size: 0.85rem; padding: 0.35rem 0.85rem; margin-top: 4px;">
+          ⏳ Payment Pending
+        </span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if payment.status == 'FAILED' and payment.error_message %}
+    <div class="alert alert-error" style="margin-bottom: var(--space-lg);">
+      <div>
+        <strong>Previous Attempt Failed:</strong> {{ payment.error_message }}
+        <div style="font-size: 0.825rem; margin-top: 2px;">Please retry below or switch to Cash on Delivery.</div>
+      </div>
+    </div>
+  {% endif %}
+
+  <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--space-xl); align-items: start;">
+
+    <!-- Left Column: Payment Channels -->
+    <div class="card" style="background-color: var(--bg-card);">
+      <h3 style="font-size: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        Choose Online Payment Method
+      </h3>
+
+      <form action="{% url 'payment_checkout' order.id %}" method="POST" id="onlinePaymentForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="pay_online">
+        <input type="hidden" name="online_channel" id="onlineChannelInput" value="UPI">
+
+        <!-- Channel Selector Tabs -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; margin-bottom: 1.5rem;">
+          <button type="button" id="tabBtnUPI" onclick="switchOnlineChannel('UPI')" class="btn btn-primary btn-sm" style="border-radius: var(--radius-sm); padding: 0.7rem 0.5rem;">
+            📱 UPI / QR
+          </button>
+          <button type="button" id="tabBtnCARD" onclick="switchOnlineChannel('CARD')" class="btn btn-outline btn-sm" style="border-radius: var(--radius-sm); padding: 0.7rem 0.5rem;">
+            💳 Card
+          </button>
+          <button type="button" id="tabBtnNETBANKING" onclick="switchOnlineChannel('NETBANKING')" class="btn btn-outline btn-sm" style="border-radius: var(--radius-sm); padding: 0.7rem 0.5rem;">
+            🏦 NetBanking
+          </button>
+        </div>
+
+        <!-- 1. UPI Panel -->
+        <div id="panelUPI" style="display: block;">
+          <div style="margin-bottom: 1rem;">
+            <span style="display: block; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">
+              Quick Select UPI App
+            </span>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <button type="button" onclick="setUpiPreset('feastuser@okicici')" class="filter-pill-btn" style="font-size: 0.8rem;">Google Pay</button>
+              <button type="button" onclick="setUpiPreset('feastuser@ybl')" class="filter-pill-btn" style="font-size: 0.8rem;">PhonePe</button>
+              <button type="button" onclick="setUpiPreset('feastuser@paytm')" class="filter-pill-btn" style="font-size: 0.8rem;">Paytm UPI</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_upi_id">Enter UPI ID / VPA</label>
+            <input type="text" name="upi_id" id="id_upi_id" value="feastuser@okicici" placeholder="e.g. yourname@okaxis or mobile@ybl" class="form-control">
+            <span style="font-size: 0.78rem; color: var(--text-muted); display: block; margin-top: 4px;">
+              Simulated UPI verification — no real money will be debited.
+            </span>
+          </div>
+        </div>
+
+        <!-- 2. Card Panel -->
+        <div id="panelCARD" style="display: none;">
+          <div class="form-group">
+            <label class="form-label" for="id_card_number">Card Number (Test Mode)</label>
+            <input type="text" name="card_number" id="id_card_number" value="4242 4242 4242 4242" placeholder="4242 4242 4242 4242" maxlength="19" class="form-control">
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="id_card_expiry">Expiry (MM/YY)</label>
+              <input type="text" name="card_expiry" id="id_card_expiry" value="12/29" placeholder="MM/YY" maxlength="5" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="id_card_cvv">CVV</label>
+              <input type="password" name="card_cvv" id="id_card_cvv" value="123" placeholder="123" maxlength="4" class="form-control">
+            </div>
+          </div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1rem;">
+            🔒 Card details are never stored; only simulated token reference is recorded.
+          </div>
+        </div>
+
+        <!-- 3. NetBanking Panel -->
+        <div id="panelNETBANKING" style="display: none;">
+          <div class="form-group">
+            <label class="form-label" for="id_bank_name">Select Your Bank</label>
+            <select name="bank_name" id="id_bank_name" class="form-select">
+              <option value="HDFC Bank">HDFC Bank</option>
+              <option value="ICICI Bank">ICICI Bank</option>
+              <option value="State Bank of India">State Bank of India (SBI)</option>
+              <option value="Axis Bank">Axis Bank</option>
+              <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 0.5rem;">
+          Pay ₹{{ order.final_total }} Now &rarr;
+        </button>
+      </form>
+
+      <!-- Alternative Actions: Switch to COD or Simulate Payment Failure -->
+      <div style="border-top: 1px solid var(--border-color); margin-top: 1.5rem; padding-top: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem;">
+        <form action="{% url 'payment_checkout' order.id %}" method="POST">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="switch_to_cod">
+          <button type="submit" class="btn btn-secondary" style="width: 100%;">
+            💵 Switch to Cash on Delivery (Pay ₹{{ order.final_total }} at Doorstep)
+          </button>
+        </form>
+
+        <form action="{% url 'payment_checkout' order.id %}" method="POST">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="fail_payment">
+          <input type="hidden" name="failure_reason" value="Bank declined transaction (simulated failure)">
+          <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; color: var(--status-error); border-color: var(--border-color);">
+            Simulate Failed Payment (Test Error Flow)
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right Column: Order & Payable Summary -->
+    <div class="card" style="background-color: var(--bg-card); position: sticky; top: 90px;">
+      <h3 style="font-size: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        Payable Summary
+      </h3>
+
+      <div style="margin-bottom: 1rem; font-size: 0.875rem;">
+        <span style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Delivering To</span>
+        <strong style="color: var(--text-primary);">{{ order.recipient_name }}</strong>
+        <div style="color: var(--text-secondary); margin-top: 2px;">
+          {{ order.delivery_street }}, {{ order.delivery_city }} - {{ order.delivery_postal_code }}
+        </div>
+      </div>
+
+      <div style="border-top: 1px solid var(--border-color); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.9rem;">
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-secondary);">Subtotal</span>
+          <span>₹{{ order.subtotal }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-secondary);">Packaging</span>
+          <span>₹{{ order.packaging_charge }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-secondary);">Delivery</span>
+          <span>{% if order.delivery_fee == 0 %}FREE{% else %}₹{{ order.delivery_fee }}{% endif %}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-secondary);">Tax</span>
+          <span>₹{{ order.tax_amount }}</span>
+        </div>
+        {% if order.discount_amount > 0 %}
+          <div style="display: flex; justify-content: space-between; color: var(--status-success); font-weight: 600;">
+            <span>Discount</span>
+            <span>-₹{{ order.discount_amount }}</span>
+          </div>
+        {% endif %}
+
+        <div style="border-top: 2px solid var(--border-color); padding-top: 0.75rem; margin-top: 0.25rem; display: flex; justify-content: space-between; font-size: 1.25rem; font-weight: 800; color: var(--text-primary);">
+          <span>Amount Payable</span>
+          <span style="color: var(--action-primary);">₹{{ order.final_total }}</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 1rem;">
+        <a href="{% url 'order_tracking' order.id %}" class="btn btn-outline btn-sm" style="width: 100%;">
+          View Order Status
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchOnlineChannel(channel) {
+  document.getElementById('onlineChannelInput').value = channel;
+
+  ['UPI', 'CARD', 'NETBANKING'].forEach(c => {
+    const panel = document.getElementById('panel' + c);
+    const tab = document.getElementById('tabBtn' + c);
+    if (panel) panel.style.display = (c === channel) ? 'block' : 'none';
+    if (tab) {
+      tab.className = (c === channel) ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+    }
+  });
+}
+
+function setUpiPreset(vpa) {
+  const input = document.getElementById('id_upi_id');
+  if (input) input.value = vpa;
+}
+</script>
+{% endblock %}
