@@ -34,13 +34,13 @@ def _build_keyword_q(keywords):
 
 def landing_view(request):
     """
-    Feast N Fun Homepage / Discovery Landing View
+    Feast N Fun Homepage / Discovery Landing View — shows all active restaurants, collections, and trending dishes.
     """
-    collections = FoodCollection.objects.filter(is_active=True, restaurants__isnull=False).distinct()[:6]
-    featured_restaurants = Restaurant.objects.filter(is_active=True, is_featured=True).prefetch_related('cuisines')[:6]
-    cuisines = Cuisine.objects.all()[:8]
-    trending_dishes = MenuItem.objects.filter(is_featured=True, is_available=True).select_related('restaurant', 'category')[:6]
-    active_promos = Coupon.objects.filter(is_active=True)[:3]
+    collections = FoodCollection.objects.filter(is_active=True, restaurants__isnull=False).distinct()
+    featured_restaurants = Restaurant.objects.filter(is_active=True).prefetch_related('cuisines').order_by('-is_featured', '-average_rating', 'name')
+    cuisines = Cuisine.objects.all()
+    trending_dishes = MenuItem.objects.filter(is_featured=True, is_available=True).select_related('restaurant', 'category')
+    active_promos = Coupon.objects.filter(is_active=True)
 
     # Swiggy-style circular dish logo carousel for landing page
     quick_food_items = [
@@ -167,7 +167,7 @@ def restaurant_list_view(request):
             if matching_sec.exists():
                 dishes_qs = matching_sec
 
-        rest.rolling_dishes = list(dishes_qs.order_by('-is_chef_special', '-is_featured', 'base_price')[:12])
+        rest.rolling_dishes = list(dishes_qs.order_by('-is_chef_special', '-is_featured', 'base_price'))
 
     # Build preserved query suffix for links into restaurant_detail
     detail_params = {}

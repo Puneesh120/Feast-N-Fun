@@ -98,6 +98,7 @@ class ApiMeView(views.APIView):
 class ApiRestaurantListView(generics.ListAPIView):
     serializer_class = RestaurantListSerializer
     permission_classes = [permissions.AllowAny]
+    pagination_class = None
 
     def get_queryset(self):
         qs = Restaurant.objects.filter(is_active=True).prefetch_related('cuisines')
@@ -135,6 +136,7 @@ class ApiCollectionsView(generics.ListAPIView):
     queryset = FoodCollection.objects.filter(is_active=True).prefetch_related('restaurants__cuisines')
     serializer_class = FoodCollectionSerializer
     permission_classes = [permissions.AllowAny]
+    pagination_class = None
 
 
 # --- CART APIS ---
