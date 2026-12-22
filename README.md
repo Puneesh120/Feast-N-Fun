@@ -2,6 +2,9 @@
 
 > *"Good food. Beautifully delivered."*
 
+🌐 **Live Application:** https://feast-n-fun.onrender.com/  
+📘 **Live API Docs (Swagger):** https://feast-n-fun.onrender.com/api/docs/
+
 Feast N Fun is a full-stack food discovery, ordering, and live delivery platform built with **Python / Django** and **Django REST Framework**, featuring Bengaluru culinary institutions, INR (`₹`) pricing, strict dietary section isolation, Swiggy/Zomato-inspired UX, and multi-role portals.
 
 ---
