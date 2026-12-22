@@ -88,7 +88,7 @@
           <strong style="display: block; font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">1. Pickup Restaurant:</strong>
           <h4 style="margin: 4px 0;">{{ active_assignment.order.restaurant.name }}</h4>
           <p style="font-size: 0.875rem;">📍 {{ active_assignment.order.restaurant.street_address }}, {{ active_assignment.order.restaurant.city }}</p>
-          <span style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">Phone: {{ active_assignment.order.restaurant.phone_number }}</span>
+          <span style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">Phone: {{ active_assignment.order.restaurant.phone_number|default:"Kitchen Desk Connected" }}</span>
           <a href="https://www.google.com/maps/dir/?api=1&destination={{ active_assignment.order.restaurant.street_address|urlencode }},{{ active_assignment.order.restaurant.city|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="font-size: 0.78rem;">🧭 Navigate to Kitchen</a>
         </div>
 

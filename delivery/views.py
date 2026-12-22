@@ -7,6 +7,11 @@ from django.db.models import Sum
 from delivery.models import DeliveryAssignment
 from delivery.services import DeliveryService
 from accounts.models import DeliveryPartnerProfile
+from orders.models import Order
+
+
+def _err_text(err):
+    return "; ".join(err.messages) if hasattr(err, 'messages') else str(err)
 
 
 @login_required
@@ -28,10 +33,12 @@ def delivery_portal_dashboard(request):
         ]
     ).select_related('order__restaurant', 'order__customer').first()
 
-    # Pool of unassigned deliveries
+    # Pool of unassigned active deliveries (never show cancelled or rejected orders)
     available_assignments = DeliveryAssignment.objects.filter(
         status=DeliveryAssignment.Status.UNASSIGNED,
-        partner__isnull=True
+        partner__isnull=True,
+    ).exclude(
+        order__status__in=[Order.Status.CANCELLED, Order.Status.REJECTED]
     ).select_related('order__restaurant', 'order__customer').order_by('-created_at')
 
     # Completed runs
@@ -73,7 +80,7 @@ def claim_delivery_view(request, assignment_id):
         assignment = DeliveryService.claim_assignment(assignment_id, request.user)
         messages.success(request, f"Successfully claimed delivery for Order #{assignment.order.order_number}!")
     except ValidationError as err:
-        messages.error(request, str(err))
+        messages.error(request, _err_text(err))
 
     return redirect('delivery_portal_dashboard')
 
@@ -88,7 +95,7 @@ def arrived_at_kitchen_view(request, assignment_id):
         DeliveryService.confirm_arrived_at_kitchen(assignment, request.user)
         messages.success(request, f"Marked arrived at {assignment.order.restaurant.name} for #{assignment.order.order_number}.")
     except ValidationError as err:
-        messages.error(request, str(err))
+        messages.error(request, _err_text(err))
 
     return redirect('delivery_portal_dashboard')
 
@@ -103,7 +110,7 @@ def confirm_pickup_view(request, assignment_id):
         DeliveryService.confirm_pickup(assignment, request.user)
         messages.success(request, f"Picked up #{assignment.order.order_number}! Now out for delivery to customer.")
     except ValidationError as err:
-        messages.error(request, str(err))
+        messages.error(request, _err_text(err))
 
     return redirect('delivery_portal_dashboard')
 
@@ -125,7 +132,7 @@ def confirm_delivery_view(request, assignment_id):
         DeliveryService.confirm_delivery(assignment, request.user, notes=notes, delivery_pin=delivery_pin)
         messages.success(request, f"Order #{assignment.order.order_number} marked DELIVERED! Payment of ₹{assignment.partner_fee} credited.")
     except ValidationError as err:
-        messages.error(request, str(err))
+        messages.error(request, _err_text(err))
 
     return redirect('delivery_portal_dashboard')
 

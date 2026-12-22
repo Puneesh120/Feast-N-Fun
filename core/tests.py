@@ -730,3 +730,23 @@ class SavorlyCorePlatformTests(TestCase):
         # Login page and health check stay publicly reachable
         self.assertEqual(self.client.get(reverse('login')).status_code, 200)
         self.assertEqual(self.client.get(reverse('health_check')).status_code, 200)
+
+    def test_courier_route_aliases_and_cancelled_runs_excluded(self):
+        """Common courier URLs redirect cleanly to /delivery-portal/ and cancelled runs are excluded"""
+        self.client.force_login(self.courier)
+        for alias in ('/courier/', '/courier-portal/', '/delivery/'):
+            resp = self.client.get(alias)
+            self.assertRedirects(resp, reverse('delivery_portal_dashboard'))
+
+        cart = CartService.get_or_create_cart(user=self.customer)
+        CartService.add_to_cart(cart=cart, item_id=self.item.id, quantity=1)
+        cancelled_order = OrderService.create_order_from_cart(
+            cart=cart, customer=self.customer, address_obj=self.address, payment_method=Payment.Method.COD
+        )
+        OrderService.transition_order_status(cancelled_order, Order.Status.CANCELLED, self.customer, notes="Cancel test")
+        cancelled_order.delivery_assignment.refresh_from_db()
+        self.assertEqual(cancelled_order.delivery_assignment.status, DeliveryAssignment.Status.CANCELLED)
+
+        resp_portal = self.client.get(reverse('delivery_portal_dashboard'))
+        self.assertEqual(resp_portal.status_code, 200)
+        self.assertNotContains(resp_portal, cancelled_order.order_number)

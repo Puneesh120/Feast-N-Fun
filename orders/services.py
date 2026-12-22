@@ -184,9 +184,13 @@ class OrderService:
 
         order.transition_to(new_status, user=user, notes=notes)
 
-        # Auto-refund settled online payments when an order is cancelled or rejected
+        # Cancel delivery assignment & auto-refund settled online payments when an order is cancelled or rejected
         refund_note = ""
         if new_status in (Order.Status.CANCELLED, Order.Status.REJECTED):
+            assignment = getattr(order, 'delivery_assignment', None)
+            if assignment and assignment.status != DeliveryAssignment.Status.CANCELLED:
+                assignment.status = DeliveryAssignment.Status.CANCELLED
+                assignment.save(update_fields=['status', 'updated_at'])
             payment = getattr(order, 'payment', None)
             if payment and payment.status == Payment.Status.COMPLETED:
                 from payments.services import PaymentService

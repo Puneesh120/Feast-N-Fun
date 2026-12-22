@@ -5,9 +5,11 @@ Savorly - Premium Food Delivery Platform
 
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
+from django.http import HttpResponse
 from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.generic import RedirectView
 from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
 
@@ -80,8 +82,12 @@ urlpatterns = [
     path('restaurant-portal/menu/', restaurant_views.restaurant_portal_menu, name='restaurant_portal_menu'),
     path('restaurant-portal/settings/', restaurant_views.restaurant_portal_settings, name='restaurant_portal_settings'),
 
-    # 7. Delivery Partner Fleet Portal
+    # 7. Delivery Partner Fleet Portal (+ common courier route aliases)
     path('delivery-portal/', delivery_views.delivery_portal_dashboard, name='delivery_portal_dashboard'),
+    path('courier/', RedirectView.as_view(pattern_name='delivery_portal_dashboard', permanent=False), name='courier_alias'),
+    path('courier-portal/', RedirectView.as_view(pattern_name='delivery_portal_dashboard', permanent=False), name='courier_portal_alias'),
+    path('delivery/', RedirectView.as_view(pattern_name='delivery_portal_dashboard', permanent=False), name='delivery_alias'),
+    path('favicon.ico', lambda request: HttpResponse(status=204)),
     path('delivery-portal/toggle-availability/', delivery_views.toggle_delivery_availability, name='toggle_delivery_availability'),
     path('delivery-portal/assignments/<int:assignment_id>/claim/', delivery_views.claim_delivery_view, name='claim_delivery'),
     path('delivery-portal/assignments/<int:assignment_id>/arrived/', delivery_views.arrived_at_kitchen_view, name='arrived_at_kitchen'),
