@@ -487,7 +487,8 @@ class SavorlyCorePlatformTests(TestCase):
             is_available=True,
         )
 
-        # 1. All kitchens page displays rolling dish strips for every kitchen
+        # 1. All kitchens page displays rolling dish strips for every kitchen (requires authenticated session)
+        self.client.force_login(self.customer)
         resp_all = self.client.get(reverse('restaurant_list'))
         self.assertEqual(resp_all.status_code, 200)
         self.assertContains(resp_all, 'restaurant-dishes-roller')
@@ -714,3 +715,18 @@ class SavorlyCorePlatformTests(TestCase):
         resp_health = self.client.get(reverse('health_check'))
         self.assertEqual(resp_health.status_code, 200)
         self.assertEqual(resp_health.json()['status'], 'ok')
+
+    def test_login_gate_redirects_unauthenticated_users(self):
+        """Unauthenticated visitors hitting root or discovery pages are prompted to sign in first"""
+        self.client.logout()
+        resp_home = self.client.get(reverse('landing'))
+        self.assertEqual(resp_home.status_code, 302)
+        self.assertIn(reverse('login'), resp_home.url)
+
+        resp_list = self.client.get(reverse('restaurant_list'))
+        self.assertEqual(resp_list.status_code, 302)
+        self.assertIn(reverse('login'), resp_list.url)
+
+        # Login page and health check stay publicly reachable
+        self.assertEqual(self.client.get(reverse('login')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('health_check')).status_code, 200)

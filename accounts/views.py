@@ -29,7 +29,7 @@ def login_view(request):
             login(request, user)
             messages.success(request, f"Welcome back, {user.first_name or user.username}!")
 
-            if next_url:
+            if next_url and next_url != '/':
                 return redirect(next_url)
 
             # Redirect according to role

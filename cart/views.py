@@ -21,6 +21,7 @@ def get_current_cart(request):
     return CartService.get_or_create_cart(user=user, session_key=session_key)
 
 
+@login_required
 def add_to_cart_view(request):
     if request.method != 'POST':
         return redirect('restaurant_list')
@@ -79,6 +80,7 @@ def add_to_cart_view(request):
     return redirect(request.META.get('HTTP_REFERER', 'cart_view'))
 
 
+@login_required
 def cart_view(request):
     cart = get_current_cart(request)
     totals = CartService.calculate_totals(cart)
@@ -100,6 +102,7 @@ def cart_view(request):
     return render(request, 'cart/cart_view.html', context)
 
 
+@login_required
 def update_cart_item_view(request, item_id):
     if request.method != 'POST':
         return redirect('cart_view')
@@ -162,6 +165,7 @@ def update_cart_item_view(request, item_id):
     return redirect('cart_view')
 
 
+@login_required
 def set_delivery_tip_view(request):
     if request.method == 'POST':
         from decimal import Decimal, InvalidOperation
@@ -180,6 +184,7 @@ def set_delivery_tip_view(request):
     return redirect(request.META.get('HTTP_REFERER') or 'cart_view')
 
 
+@login_required
 def apply_coupon_view(request):
     if request.method != 'POST':
         return redirect('cart_view')
@@ -203,6 +208,7 @@ def apply_coupon_view(request):
     return redirect('cart_view')
 
 
+@login_required
 def remove_coupon_view(request):
     cart = get_current_cart(request)
     cart.applied_coupon_code = ""
@@ -211,6 +217,7 @@ def remove_coupon_view(request):
     return redirect('cart_view')
 
 
+@login_required
 def clear_cart_view(request):
     cart = get_current_cart(request)
     cart.items.all().delete()

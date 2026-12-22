@@ -21,6 +21,7 @@
         <span>Feast N Fun</span>
       </a>
 
+      {% if user.is_authenticated %}
       <!-- Location Selection & Auto-Detect Controls (Swiggy / Zomato style) -->
       <div class="location-bar-wrapper">
         <button type="button" class="location-picker-btn" id="navLocationPickerBtn" onclick="openModal('locationModal')" title="Click to view or change your delivery location">
@@ -44,9 +45,11 @@
         <a href="{% url 'restaurant_list' %}?dietary=VEG" class="nav-link {% if selected_dietary == 'VEG' %}active{% endif %}">Pure Veg</a>
         <a href="{% url 'restaurant_list' %}?collection=ice-cream-sundaes-desserts" class="nav-link {% if selected_collection == 'ice-cream-sundaes-desserts' %}active{% endif %}">Desserts</a>
       </nav>
+      {% endif %}
 
       <!-- User & Cart Controls -->
       <div class="nav-actions">
+        {% if user.is_authenticated %}
         <!-- Quick Cart Pill -->
         <a href="{% url 'cart_view' %}" class="btn btn-secondary btn-sm" id="cartNavBtn" aria-label="View Shopping Cart">
           <span>🛒 Cart</span>
@@ -54,6 +57,7 @@
             <span class="badge badge-primary" style="margin-left: 4px;">{{ cart_item_count }}</span>
           {% endif %}
         </a>
+        {% endif %}
 
         {% if user.is_authenticated %}
           <a href="{% url 'notification_list' %}" class="btn btn-secondary btn-sm" aria-label="Notifications" title="Order & Delivery Notifications">

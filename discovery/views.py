@@ -1,6 +1,7 @@
 import math
 from urllib.parse import urlencode
 from django.shortcuts import render, get_object_or_404
+from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Exists, OuterRef
 from restaurants.models import Restaurant, Cuisine
 from menu.models import MenuItem, MenuCategory
@@ -94,6 +95,7 @@ def _attach_card_badges(restaurants_list, user):
         rest.is_favorited = (rest.id in fav_ids)
 
 
+@login_required
 def landing_view(request):
     """
     Feast N Fun Homepage / Discovery Landing View — shows all active restaurants, collections, and trending dishes.
@@ -147,6 +149,7 @@ def landing_view(request):
     return render(request, 'discovery/landing.html', context)
 
 
+@login_required
 def restaurant_list_view(request):
     """
     Full Bengaluru Restaurant Discovery with Strict Section Priority,
@@ -304,6 +307,7 @@ def restaurant_list_view(request):
     return render(request, 'discovery/restaurant_list.html', context)
 
 
+@login_required
 def restaurant_detail_view(request, slug):
     """
     Restaurant Menu & Details View with Strict Server-Side Section & Dietary Filtering
